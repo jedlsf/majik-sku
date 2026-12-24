@@ -1,9 +1,10 @@
-import type {
-  Brand,
+import {
   MajikSKU,
-  MajikSKUBaseMetadata,
-  MajikSKUInit,
-  MajikSKUSettings
+  isValidISODateString,
+  type Brand,
+  type MajikSKUBaseMetadata,
+  type MajikSKUInit,
+  type MajikSKUSettings
 } from "../../src/index.js";
 
 type State = "draft" | "active";
@@ -63,6 +64,8 @@ const chainedProduct: TypedProduct = typedProduct
   .setStatus("draft")
   .setVisibility("public");
 const serializedMetadata: ExtendedMetadata = typedProduct.toBaseJSON().metadata;
+declare const untrustedDate: unknown;
+const dateGuardResult: boolean = isValidISODateString(untrustedDate);
 
 // @ts-expect-error: status must come from the subclass's literal union.
 typedProduct.setStatus("suspended");
@@ -83,5 +86,6 @@ void status;
 void id;
 void chainedProduct;
 void serializedMetadata;
+void dateGuardResult;
 void invalidId;
 void invalidStringId;
