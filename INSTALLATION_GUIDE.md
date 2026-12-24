@@ -172,7 +172,7 @@ class ProductSKU extends MajikSKU<ProductMetadata, ProductSettings, string> {
     const domain = new MajikSKUValidationResult(
       invalidStock
         ? [{
-            code: "majik.product.stock.invalid",
+            code: "product.stock.invalid",
             field: "metadata.stock",
             message: "must be a non-negative integer or null"
           }]
