@@ -54,7 +54,7 @@ When adding or changing a public API:
 - Keep package `exports` in `package.json` aligned with actual build output.
 - Add or update runtime tests and compile-time tests where relevant.
 - Update `API_REFERENCE.md` and the relevant usage documentation.
-- Do not expose internal security helpers as public API without a clear consumer-facing use case.
+- Some low-level security/data helpers are currently re-exported through `src/core/utils/index.ts` and therefore appear on the package-root export surface, even though the API reference focuses on the higher-level utilities. Preserve existing exports for compatibility; do not add more internal helpers to the public surface without a clear consumer-facing use case, and keep the reference aligned when public exports change.
 
 ## TypeScript and module conventions
 
