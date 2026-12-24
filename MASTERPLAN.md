@@ -2,7 +2,7 @@
 
 > A reusable, strongly typed SKU-domain foundation for the Majik ecosystem.
 
-**Status:** PRs #1–#4 merged; PR #5 defines optional capability registration without expanding the abstract root.  
+**Status:** PRs #1–#7 merged; PR #8 adds a dedicated public capabilities package entry point.  
 **Package:** @thezelijah/majik-sku  
 **Repository:** https://github.com/jedlsf/majik-sku
 
@@ -170,6 +170,7 @@ This is a composition utility, not a capability framework. Do not add capability
 - Vitest runtime tests and compile-time type fixtures.
 - No CI workflow in initialization; manual local verification is expected.
 - No consumer deep imports into internal src/core paths.
+- Public package subpaths must map to dedicated source facades and emitted declarations; internal core paths remain private.
 
 ## Implementation sequence
 
@@ -178,7 +179,7 @@ This is a composition utility, not a capability framework. Do not add capability
 3. Implement the abstract root and common metadata/settings mutations.
 4. Standardize validation and base serialization.
 5. Add type and runtime test coverage.
-6. Finalize facades and package exports.
+6. Finalize root, focused SKU, and capability facades and package exports.
 7. Define optional capability composition and registration contracts.
 8. Prepare migration guides for MajikProduct, MajikService, and MajikSubscription.
 9. Migrate each SDK independently and verify domain-specific behavior.

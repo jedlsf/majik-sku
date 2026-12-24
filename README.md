@@ -4,7 +4,7 @@
 
 MajikSKU provides a shared abstract root for catalogued entities such as products, services, and subscriptions. It standardizes identity, common metadata, settings, lifecycle operations, validation, and shared serialization—without forcing every SKU to inherit inventory, billing, finance, or ticketing behavior.
 
-> **Development status:** PRs #1–#6 are merged. PR #7 hardens validation against throwing accessors and hostile property-descriptor traps. The API remains pre-1.0 and may introduce breaking changes.
+> **Development status:** PRs #1–#7 are merged. PR #8 adds a dedicated public `./capabilities` package entry point and compile-time API coverage. The API remains pre-1.0 and may introduce breaking changes.
 
 ## Why MajikSKU?
 
@@ -136,7 +136,7 @@ A capability uses a stable, namespaced key. The original config generic remains 
 import {
   MajikSKUCapabilityRegistry,
   type MajikSKUCapability
-} from "@thezelijah/majik-sku";
+} from "@thezelijah/majik-sku/capabilities";
 
 interface InventoryCapability
   extends MajikSKUCapability<
@@ -178,6 +178,8 @@ const inventory = capabilities.get("majik.product.inventory");
 A registry enforces one capability per key, rejects duplicate registration rather than silently replacing an implementation, preserves registration order, and provides typed lookup for a closed capability union. Removing a capability is explicit through unregister(); clear() removes all registrations.
 
 The registry belongs to the concrete SKU domain, not MajikSKU. It preserves capability object references and does not clone or freeze capability objects, validate domain-specific state, serialize capabilities, or manage their lifecycle. Concrete SKU classes own those concerns. A registry is optional; static composition through class properties and interfaces remains the simpler choice when the set of capabilities is fixed.
+
+Consumers can import capability APIs from the focused `@thezelijah/majik-sku/capabilities` package subpath. The package root continues to re-export the same symbols for convenience.
 
 ## Money handling
 
