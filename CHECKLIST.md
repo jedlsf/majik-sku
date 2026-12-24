@@ -27,9 +27,10 @@ Items are checked only after implementation and verification are complete.
 - [x] Define generic settings contract.
 - [x] Define initialization and base JSON contracts.
 - [x] Add branded ID helper.
-- [ ] Review mutable versus readonly metadata for stable API.
+- [x] Review mutable versus readonly metadata for stable API.
 - [ ] Define capability composition/registration semantics.
-- [ ] Finalize validation error codes and serialization versioning.
+- [ ] Finalize validation error codes.
+- [x] Define the versioned shared base serialization contract (baseSchemaVersion 1).
 
 ## Core behavior
 
@@ -38,8 +39,9 @@ Items are checked only after implementation and verification are complete.
 - [x] Implement settings and restriction setters.
 - [x] Implement base validation and JSON projection.
 - [x] Add full validation and optional metadata edge-case tests.
-- [ ] Add subclass serialization round-trip tests.
-- [ ] Decide mutation safety and readonly-view policy.
+- [ ] Add subclass serialization round-trip tests (concrete parsers and domain schemas are still future work).
+- [x] Add versioned base projection and readonly/reference-sharing tests.
+- [x] Decide mutation safety and readonly-view policy.
 - [ ] Add clock injection only if deterministic timestamp behavior requires it.
 
 ## Type safety and tests

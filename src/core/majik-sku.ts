@@ -1,6 +1,8 @@
+import { MAJIK_SKU_BASE_SCHEMA_VERSION } from "./contracts/index.js";
 import type {
   MajikSKUBaseJSON,
   MajikSKUBaseMetadata,
+  MajikSKUDeepReadonly,
   MajikSKUInit,
   MajikSKUSettings
 } from "./contracts/index.js";
@@ -34,7 +36,9 @@ export abstract class MajikSKU<
   name: string;
   readonly timestamp: string;
   last_update: string;
+  /** Mutable live metadata; direct changes bypass automatic validation and timestamp updates. */
   metadata: TMetadata;
+  /** Mutable live settings; direct changes bypass automatic validation and timestamp updates. */
   settings: TSettings;
 
   protected constructor(init: MajikSKUInit<TMetadata, TSettings, TId>) {
@@ -211,9 +215,16 @@ export abstract class MajikSKU<
     return this.validateBase(throwError);
   }
 
-  /** Shared serialization projection; subclasses append domain-specific fields. */
+  /**
+   * Return a versioned readonly view of the shared base fields.
+   *
+   * The outer projection is new and frozen. Metadata and settings deliberately
+   * retain their live references; nested values are not cloned or frozen.
+   * Subclasses own domain-specific serialization and deserialization.
+   */
   toBaseJSON(): MajikSKUBaseJSON<TMetadata, TSettings, TId> {
-    return {
+    return Object.freeze({
+      baseSchemaVersion: MAJIK_SKU_BASE_SCHEMA_VERSION,
       __type: this.__type,
       __object: "json",
       id: this.id,
@@ -224,9 +235,9 @@ export abstract class MajikSKU<
       status: this.status,
       timestamp: this.timestamp,
       last_update: this.last_update,
-      metadata: this.metadata,
-      settings: this.settings
-    };
+      metadata: this.metadata as MajikSKUDeepReadonly<TMetadata>,
+      settings: this.settings as MajikSKUDeepReadonly<TSettings>
+    });
   }
 
   /**

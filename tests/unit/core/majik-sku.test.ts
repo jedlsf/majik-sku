@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { MajikSKU } from "../../../src/index.js";
+import { MAJIK_SKU_BASE_SCHEMA_VERSION, MajikSKU } from "../../../src/index.js";
 import type {
   MajikSKUBaseMetadata,
   MajikSKUInit,
@@ -64,6 +64,34 @@ describe("MajikSKU", () => {
     expect(json.settings.allowBackorder).toBe(false);
     expect(json.type).toBe("physical");
     expect(json.__object).toBe("json");
+  });
+
+  it("returns a versioned, frozen outer projection while retaining nested references", () => {
+    const sku = createSKU();
+    const first = sku.toBaseJSON();
+    const second = sku.toBaseJSON();
+
+    expect(MAJIK_SKU_BASE_SCHEMA_VERSION).toBe(1);
+    expect(first.baseSchemaVersion).toBe(MAJIK_SKU_BASE_SCHEMA_VERSION);
+    expect(first).not.toBe(second);
+    expect(Object.isFrozen(first)).toBe(true);
+    expect(Object.isFrozen(first.metadata)).toBe(false);
+    expect(Object.isFrozen(first.settings)).toBe(false);
+    expect(first.metadata).toBe(sku.metadata);
+    expect(first.settings).toBe(sku.settings);
+  });
+
+  it("keeps live metadata and settings mutable without implicit timestamp updates", () => {
+    const sku = createSKU();
+    const previousUpdate = sku.last_update;
+
+    sku.metadata.description.text = "Changed directly";
+    sku.settings.allowBackorder = true;
+
+    expect(sku.metadata.description.text).toBe("Changed directly");
+    expect(sku.settings.allowBackorder).toBe(true);
+    expect(sku.last_update).toBe(previousUpdate);
+    expect(sku.validateSelf()).toBe(true);
   });
 
   it("updates shared metadata through chainable setters", () => {

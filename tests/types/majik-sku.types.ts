@@ -63,7 +63,21 @@ const chainedProduct: TypedProduct = typedProduct
   .setSKU("TYPE-002")
   .setStatus("draft")
   .setVisibility("public");
-const serializedMetadata: ExtendedMetadata = typedProduct.toBaseJSON().metadata;
+const serialized = typedProduct.toBaseJSON();
+const serializedRegion: "global" | "local" = serialized.metadata.region;
+const baseSchemaVersion: 1 = serialized.baseSchemaVersion;
+
+// @ts-expect-error: the base projection is readonly at the top level.
+serialized.name = "Mutated";
+
+// @ts-expect-error: nested metadata is readonly in the projection.
+serialized.metadata.description.text = "Mutated";
+
+// @ts-expect-error: subclass metadata extensions are readonly in the projection.
+serialized.metadata.region = "local";
+
+// @ts-expect-error: subclass settings extensions are readonly in the projection.
+serialized.settings.approvalRequired = false;
 declare const untrustedDate: unknown;
 const dateGuardResult: boolean = isValidISODateString(untrustedDate);
 
@@ -85,7 +99,9 @@ void featureCount;
 void status;
 void id;
 void chainedProduct;
-void serializedMetadata;
+void serializedRegion;
+void baseSchemaVersion;
+void serialized;
 void dateGuardResult;
 void invalidId;
 void invalidStringId;
