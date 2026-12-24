@@ -4,7 +4,9 @@ import type {
   MajikSKUBaseMetadata,
   MajikSKUDeepReadonly,
   MajikSKUInit,
-  MajikSKUSettings
+  MajikSKUSystemSettings,
+  MajikSKUSettings,
+  MajikSKUUpdate
 } from "./contracts/index.js";
 import {
   assertNonEmptyString,
@@ -38,6 +40,64 @@ function readOwnDataProperty(record: object, key: string): unknown {
   } catch {
     return UNREADABLE_RECORD_VALUE;
   }
+}
+
+function hasOwnDataProperty(record: object, key: string): boolean {
+  try {
+    return Object.getOwnPropertyDescriptor(record, key) !== undefined;
+  } catch {
+    throw new TypeError("Unable to inspect update property: " + key + ".");
+  }
+}
+
+/**
+ * Merge enumerable own data properties only. Accessors and hostile proxy
+ * traps are rejected rather than invoked while applying an update.
+ */
+function mergeOwnDataProperties<TRecord extends object>(
+  current: TRecord,
+  patch: unknown,
+  field: string
+): TRecord {
+  if (!isPlainRecord(patch)) {
+    throw new TypeError(field + " must be a plain object.");
+  }
+
+  const merged: Record<PropertyKey, unknown> = {};
+
+  const copy = (source: object): void => {
+    let keys: PropertyKey[];
+    try {
+      keys = Reflect.ownKeys(source);
+    } catch {
+      throw new TypeError(field + " contains unreadable properties.");
+    }
+
+    for (const key of keys) {
+      let descriptor: PropertyDescriptor | undefined;
+      try {
+        descriptor = Object.getOwnPropertyDescriptor(source, key);
+      } catch {
+        throw new TypeError(field + " contains unreadable properties.");
+      }
+      if (descriptor === undefined || !descriptor.enumerable) {
+        continue;
+      }
+      if (!("value" in descriptor)) {
+        throw new TypeError(field + "." + String(key) + " must be a data property.");
+      }
+      Object.defineProperty(merged, key, {
+        value: descriptor.value,
+        enumerable: true,
+        configurable: true,
+        writable: true
+      });
+    }
+  };
+
+  copy(current);
+  copy(patch);
+  return merged as TRecord;
 }
 
 /**
@@ -230,6 +290,155 @@ export abstract class MajikSKU<
     return this;
   }
 
+  /**
+   * Apply a shallow, typed patch to common fields, metadata, and settings.
+   * The update is validated before it is committed; an invalid update restores
+   * the previous references and values. Successful updates touch last_update.
+   */
+  update(update: MajikSKUUpdate<TMetadata, TSettings>): this {
+    if (!isPlainRecord(update)) {
+      throw new TypeError("update must be a plain object.");
+    }
+
+    let updateKeys: PropertyKey[];
+    try {
+      updateKeys = Reflect.ownKeys(update);
+    } catch {
+      throw new TypeError("update contains unreadable properties.");
+    }
+
+    const allowedKeys = new Set(["name", "slug", "metadata", "settings"]);
+    for (const key of updateKeys) {
+      if (typeof key !== "string" || !allowedKeys.has(key)) {
+        throw new TypeError("update contains an unsupported field: " + String(key) + ".");
+      }
+    }
+
+    const hasName = hasOwnDataProperty(update, "name");
+    const hasSlug = hasOwnDataProperty(update, "slug");
+    const hasMetadata = hasOwnDataProperty(update, "metadata");
+    const hasSettings = hasOwnDataProperty(update, "settings");
+
+    if (!hasName && !hasSlug && !hasMetadata && !hasSettings) {
+      return this;
+    }
+
+    const nameValue = hasName ? readOwnDataProperty(update, "name") : this.name;
+    const slugValue = hasSlug ? readOwnDataProperty(update, "slug") : this.slug;
+    const metadataPatch = hasMetadata ? readOwnDataProperty(update, "metadata") : undefined;
+    const settingsPatch = hasSettings ? readOwnDataProperty(update, "settings") : undefined;
+
+    if (nameValue === UNREADABLE_RECORD_VALUE || !isNonEmptyString(nameValue)) {
+      throw new TypeError("name must be a non-empty string.");
+    }
+    if (slugValue === UNREADABLE_RECORD_VALUE || !isNonEmptyString(slugValue)) {
+      throw new TypeError("slug must be a non-empty string.");
+    }
+    if (hasMetadata && metadataPatch === UNREADABLE_RECORD_VALUE) {
+      throw new TypeError("metadata must be a plain object.");
+    }
+    if (hasSettings && settingsPatch === UNREADABLE_RECORD_VALUE) {
+      throw new TypeError("settings must be a plain object.");
+    }
+
+    const nextName = hasName ? assertNonEmptyString(nameValue, "name") : this.name;
+    const nextSlug = hasSlug
+      ? assertNonEmptyString(slugValue, "slug")
+      : hasName
+        ? slugify(nextName)
+        : this.slug;
+    const nextMetadata = hasMetadata
+      ? mergeOwnDataProperties(this.metadata, metadataPatch, "metadata")
+      : this.metadata;
+    const nextSettings = hasSettings
+      ? mergeOwnDataProperties(this.settings, settingsPatch, "settings")
+      : this.settings;
+
+    const previousName = this.name;
+    const previousSlug = this.slug;
+    const previousMetadata = this.metadata;
+    const previousSettings = this.settings;
+
+    this.name = nextName;
+    this.slug = nextSlug;
+    this.metadata = nextMetadata;
+    this.settings = nextSettings;
+
+    try {
+      this.assertValid();
+    } catch (error) {
+      this.name = previousName;
+      this.slug = previousSlug;
+      this.metadata = previousMetadata;
+      this.settings = previousSettings;
+      throw error;
+    }
+
+    this.updateTimestamp();
+    return this;
+  }
+
+  /** Shallow-merge a typed metadata patch and validate the resulting SKU. */
+  updateMetadata(metadata: Partial<TMetadata>): this {
+    return this.update({ metadata });
+  }
+
+  /** Shallow-merge a typed settings patch and validate the resulting SKU. */
+  updateSettings(settings: Partial<TSettings>): this {
+    return this.update({ settings });
+  }
+
+  /** Mark this SKU as restricted, optionally until a canonical UTC timestamp. */
+  restrict(restrictedUntil?: string): this {
+    if (
+      restrictedUntil !== undefined &&
+      !isValidISODateString(restrictedUntil)
+    ) {
+      throw new TypeError("restrictedUntil must be a canonical ISO-8601 UTC timestamp.");
+    }
+
+    const currentSystem = readOwnDataProperty(this.settings, "system");
+    if (currentSystem === UNREADABLE_RECORD_VALUE) {
+      throw new TypeError("settings.system must be a readable plain object.");
+    }
+    const nextSystem = mergeOwnDataProperties(
+      currentSystem === undefined ? {} : currentSystem as object,
+      {
+        isRestricted: true,
+        ...(restrictedUntil === undefined ? {} : { restrictedUntil })
+      },
+      "settings.system"
+    ) as MajikSKUSystemSettings;
+
+    return this.update({
+      settings: { system: nextSystem } as Partial<TSettings>
+    });
+  }
+
+  /** Clear a restriction and its optional expiry timestamp. */
+  unrestrict(): this {
+    const currentSystem = readOwnDataProperty(this.settings, "system");
+    if (currentSystem === UNREADABLE_RECORD_VALUE) {
+      throw new TypeError("settings.system must be a readable plain object.");
+    }
+    const nextSystem = mergeOwnDataProperties(
+      currentSystem === undefined ? {} : currentSystem as object,
+      { isRestricted: false },
+      "settings.system"
+    ) as MajikSKUSystemSettings;
+    delete nextSystem.restrictedUntil;
+
+    return this.update({
+      settings: { system: nextSystem } as Partial<TSettings>
+    });
+  }
+
+  /** Update last_update without changing any other SKU field. */
+  touch(): this {
+    this.updateTimestamp();
+    return this;
+  }
+
   /** Validate only the common SKU contract without throwing. */
   validateBase(): MajikSKUValidationResult {
     return this.collectBaseValidationResult();
@@ -272,6 +481,20 @@ export abstract class MajikSKU<
       metadata: this.metadata as MajikSKUDeepReadonly<TMetadata>,
       settings: this.settings as MajikSKUDeepReadonly<TSettings>
     });
+  }
+
+  /** JSON.stringify() delegates to this method; subclasses may extend it. */
+  toJSON(): MajikSKUBaseJSON<TMetadata, TSettings, TId> {
+    return this.toBaseJSON();
+  }
+
+  /** Serialize this SKU through its overridable JSON projection. */
+  serialize(space?: string | number): string {
+    const serialized = JSON.stringify(this.toJSON(), null, space);
+    if (serialized === undefined) {
+      throw new TypeError("SKU serialization did not produce JSON text.");
+    }
+    return serialized;
   }
 
   /**
