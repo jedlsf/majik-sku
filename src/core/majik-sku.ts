@@ -16,6 +16,14 @@ import {
   slugify
 } from "./utils/index.js";
 import {
+  MAJIK_SKU_SECURITY_LIMITS,
+  assertCharacterLimit,
+  assertUtf8ByteLimit,
+  isWithinCharacterLimit,
+  utf8ByteLength
+} from "./security/limits.js";
+import { assertSafeDataGraph, safeJsonStringify, freezeClassApi } from "./security/safe-data.js";
+import {
   MAJIK_SKU_VALIDATION_CODES,
   MajikSKUValidationError,
   MajikSKUValidationResult,
@@ -40,6 +48,14 @@ function readOwnDataProperty(record: object, key: string): unknown {
   } catch {
     return UNREADABLE_RECORD_VALUE;
   }
+}
+
+/** Read a required own data property or reject an accessor/unreadable value. */
+function readRequiredOwnDataProperty(record: unknown, key: string): unknown {
+  if (typeof record !== "object" || record === null) throw new TypeError(key + " parent must be an object.");
+  const value = readOwnDataProperty(record, key);
+  if (value === UNREADABLE_RECORD_VALUE || value === undefined) throw new TypeError(key + " must be an own readable data property.");
+  return value;
 }
 
 /** Check whether a record owns a property without invoking its getter. */
@@ -72,6 +88,9 @@ function mergeOwnDataProperties<TRecord extends object>(
       keys = Reflect.ownKeys(source);
     } catch {
       throw new TypeError(field + " contains unreadable properties.");
+    }
+    if (keys.length > MAJIK_SKU_SECURITY_LIMITS.objectProperties) {
+      throw new TypeError(field + " exceeds the maximum property count of " + MAJIK_SKU_SECURITY_LIMITS.objectProperties + ".");
     }
 
     for (const key of keys) {
@@ -139,18 +158,30 @@ export abstract class MajikSKU<
    * @throws {MajikSKUValidationError} If a common SKU field is invalid.
    */
   protected constructor(init: MajikSKUInit<TMetadata, TSettings, TId>) {
-    this.id = (isNonEmptyString(init.id) ? init.id.trim() : init.id) as TId;
-    this.name = isNonEmptyString(init.name) ? init.name.trim() : init.name;
-    this.slug = isNonEmptyString(init.slug)
-      ? init.slug.trim()
-      : isNonEmptyString(this.name)
+    if (typeof init !== "object" || init === null) throw new TypeError("init must be a readable object.");
+    const id = readOwnDataProperty(init, "id");
+    const name = readOwnDataProperty(init, "name");
+    const slug = readOwnDataProperty(init, "slug");
+    const timestamp = readOwnDataProperty(init, "timestamp");
+    const lastUpdate = readOwnDataProperty(init, "last_update");
+    const metadata = readOwnDataProperty(init, "metadata");
+    const settings = readOwnDataProperty(init, "settings");
+    if ([id, name, slug, timestamp, lastUpdate, metadata, settings].includes(UNREADABLE_RECORD_VALUE)) {
+      throw new TypeError("init contains an accessor or unreadable property.");
+    }
+    assertSafeDataGraph({ id, name, slug, timestamp, last_update: lastUpdate, metadata, settings }, "init");
+
+    this.id = (isNonEmptyString(id) ? id.trim() : id) as TId;
+    this.name = isNonEmptyString(name) ? name.trim() : name as string;
+    this.slug = isNonEmptyString(slug)
+      ? slug.trim()
+      : isNonEmptyString(this.name) && isWithinCharacterLimit(this.name, MAJIK_SKU_SECURITY_LIMITS.nameLength)
         ? slugify(this.name)
         : "";
-
-    this.timestamp = init.timestamp ?? new Date().toISOString();
-    this.last_update = init.last_update ?? this.timestamp;
-    this.metadata = init.metadata;
-    this.settings = init.settings;
+    this.timestamp = timestamp === undefined ? new Date().toISOString() : timestamp as string;
+    this.last_update = lastUpdate === undefined ? this.timestamp : lastUpdate as string;
+    this.metadata = metadata as TMetadata;
+    this.settings = settings as TSettings;
 
     const result = this.collectBaseValidationResult();
     if (!result.valid) {
@@ -197,71 +228,74 @@ export abstract class MajikSKU<
 
   /** Set the display name, regenerate its slug, and update the timestamp. */
   setName(name: string): this {
-    this.name = assertNonEmptyString(name, "name");
-    this.slug = slugify(this.name);
-    this.updateTimestamp();
-    return this;
+    return this.update({ name: assertCharacterLimit(assertNonEmptyString(name, "name"), MAJIK_SKU_SECURITY_LIMITS.nameLength, "name") });
   }
 
   /** Set the SKU category and update the timestamp. */
   setCategory(category: string): this {
-    this.metadata.category = assertNonEmptyString(category, "category");
-    this.updateTimestamp();
-    return this;
+    return this.update({ metadata: { category: assertCharacterLimit(assertNonEmptyString(category, "category"), MAJIK_SKU_SECURITY_LIMITS.categoryLength, "category") } as Partial<TMetadata> });
   }
 
   /** Set or remove the optional external SKU code. */
   setSKU(sku?: string): this {
     if (!isNonEmptyString(sku)) {
-      delete this.metadata.sku;
-    } else {
-      this.metadata.sku = sku.trim();
+      const nextMetadata = mergeOwnDataProperties(this.metadata, {}, "metadata");
+      delete nextMetadata.sku;
+      assertSafeDataGraph({ metadata: nextMetadata, settings: this.settings }, "SKU update");
+      const previousMetadata = this.metadata;
+      this.metadata = nextMetadata as TMetadata;
+      try { this.assertValid(); } catch (error) { this.metadata = previousMetadata; throw error; }
+      this.updateTimestamp();
+      return this;
     }
-    this.updateTimestamp();
-    return this;
+    return this.update({ metadata: { sku: sku.trim() } as Partial<TMetadata> });
   }
 
   /** Set the domain-specific SKU type and update the timestamp. */
   setType(type: TMetadata["type"]): this {
-    this.metadata.type = type;
-    this.updateTimestamp();
-    return this;
+    return this.update({ metadata: { type: assertCharacterLimit(assertNonEmptyString(type, "type"), MAJIK_SKU_SECURITY_LIMITS.typeLength, "type") as TMetadata["type"] } as Partial<TMetadata> });
   }
 
   /** Replace the HTML and plain-text descriptions while preserving SEO text. */
   setDescription(html: string, text: string): this {
-    this.metadata.description = {
-      ...this.metadata.description,
-      html: assertNonEmptyString(html, "description.html"),
-      text: assertNonEmptyString(text, "description.text")
-    };
-    this.updateTimestamp();
-    return this;
+    const currentDescription = readOwnDataProperty(this.metadata, "description");
+    if (!isPlainRecord(currentDescription)) throw new TypeError("metadata.description must be a readable plain object.");
+    const nextDescription = mergeOwnDataProperties(currentDescription, {
+      html: assertUtf8ByteLimit(html, MAJIK_SKU_SECURITY_LIMITS.htmlDescriptionBytes, "description.html"),
+      text: assertUtf8ByteLimit(text, MAJIK_SKU_SECURITY_LIMITS.descriptionTextBytes, "description.text")
+    }, "metadata.description");
+    return this.update({ metadata: { description: nextDescription } as Partial<TMetadata> });
   }
 
   /** Set the plain-text description. */
   setDescriptionText(text: string): this {
-    this.metadata.description.text = assertNonEmptyString(text, "description.text");
-    this.updateTimestamp();
-    return this;
+    const currentDescription = readOwnDataProperty(this.metadata, "description");
+    if (!isPlainRecord(currentDescription)) throw new TypeError("metadata.description must be a readable plain object.");
+    const nextDescription = mergeOwnDataProperties(currentDescription, {
+      text: assertUtf8ByteLimit(text, MAJIK_SKU_SECURITY_LIMITS.descriptionTextBytes, "description.text")
+    }, "metadata.description");
+    return this.update({ metadata: { description: nextDescription } as Partial<TMetadata> });
   }
 
   /** Set the HTML description. */
   setDescriptionHTML(html: string): this {
-    this.metadata.description.html = assertNonEmptyString(html, "description.html");
-    this.updateTimestamp();
-    return this;
+    const currentDescription = readOwnDataProperty(this.metadata, "description");
+    if (!isPlainRecord(currentDescription)) throw new TypeError("metadata.description must be a readable plain object.");
+    const nextDescription = mergeOwnDataProperties(currentDescription, {
+      html: assertUtf8ByteLimit(html, MAJIK_SKU_SECURITY_LIMITS.htmlDescriptionBytes, "description.html")
+    }, "metadata.description");
+    return this.update({ metadata: { description: nextDescription } as Partial<TMetadata> });
   }
 
   /** Set or remove the optional SEO description. */
   setDescriptionSEO(seo?: string): this {
-    if (!isNonEmptyString(seo)) {
-      delete this.metadata.description.seo;
-    } else {
-      this.metadata.description.seo = seo.trim();
-    }
-    this.updateTimestamp();
-    return this;
+    const currentDescription = readOwnDataProperty(this.metadata, "description");
+    if (!isPlainRecord(currentDescription)) throw new TypeError("metadata.description must be a readable plain object.");
+    const nextDescription = mergeOwnDataProperties(currentDescription, isNonEmptyString(seo)
+      ? { seo: assertCharacterLimit(seo.trim(), MAJIK_SKU_SECURITY_LIMITS.seoDescriptionLength, "description.seo") }
+      : {}, "metadata.description");
+    if (!isNonEmptyString(seo)) delete nextDescription.seo;
+    return this.update({ metadata: { description: nextDescription } as Partial<TMetadata> });
   }
 
   /** Replace the photo list with a validated copy of the supplied strings. */
@@ -269,60 +303,65 @@ export abstract class MajikSKU<
     if (!Array.isArray(photos)) {
       throw new TypeError("photos must be an array of strings.");
     }
-    const normalizedPhotos: string[] = [];
-    for (let index = 0; index < photos.length; index += 1) {
-      const photo: unknown = photos[index];
-      normalizedPhotos.push(
-        assertNonEmptyString(
-          typeof photo === "string" ? photo : "",
-          "photos[" + index + "]"
-        )
-      );
+    let photosLength: unknown;
+    try { photosLength = Object.getOwnPropertyDescriptor(photos, "length")?.value; }
+    catch { throw new TypeError("photos cannot be inspected safely."); }
+    if (typeof photosLength !== "number" || !Number.isSafeInteger(photosLength) || photosLength > MAJIK_SKU_SECURITY_LIMITS.photoEntries) {
+      throw new RangeError("photos must not contain more than " + MAJIK_SKU_SECURITY_LIMITS.photoEntries + " entries.");
     }
-    this.metadata.photos = normalizedPhotos;
-    this.updateTimestamp();
-    return this;
+    const normalizedPhotos: string[] = [];
+    for (let index = 0; index < photosLength; index += 1) {
+      const photo: unknown = readOwnDataProperty(photos, String(index));
+      if (photo === UNREADABLE_RECORD_VALUE) throw new TypeError("photos[" + index + "] must be a data property.");
+      normalizedPhotos.push(assertCharacterLimit(
+        assertNonEmptyString(typeof photo === "string" ? photo : "", "photos[" + index + "]"),
+        MAJIK_SKU_SECURITY_LIMITS.photoPathLength,
+        "photos[" + index + "]"
+      ));
+    }
+    return this.update({ metadata: { photos: normalizedPhotos } as Partial<TMetadata> });
   }
 
   /** Set the lifecycle status and update the timestamp. */
   setStatus(status: TSettings["status"]): this {
-    this.settings.status = status;
-    this.updateTimestamp();
-    return this;
+    return this.update({ settings: { status: assertNonEmptyString(status, "status") as TSettings["status"] } as Partial<TSettings> });
   }
 
   /** Set the visibility value and update the timestamp. */
   setVisibility(visibility: TSettings["visibility"]): this {
-    this.settings.visibility = visibility;
-    this.updateTimestamp();
-    return this;
+    return this.update({ settings: { visibility: assertNonEmptyString(visibility, "visibility") as TSettings["visibility"] } as Partial<TSettings> });
   }
 
   /** Set the restriction flag without changing its optional expiry. */
   setRestricted(isRestricted: boolean): this {
-    this.settings.system = { ...this.settings.system, isRestricted };
-    this.updateTimestamp();
-    return this;
+    const currentSystem = readOwnDataProperty(this.settings, "system");
+    if (currentSystem !== undefined && !isPlainRecord(currentSystem)) throw new TypeError("settings.system must be a readable plain object.");
+    const nextSystem = mergeOwnDataProperties(currentSystem === undefined ? {} : currentSystem, { isRestricted }, "settings.system");
+    return this.update({ settings: { system: nextSystem } as Partial<TSettings> });
   }
 
   /** Set or clear the restriction expiry using a canonical UTC timestamp. */
   setRestrictedUntil(restrictedUntil?: string): this {
     if (!isNonEmptyString(restrictedUntil)) {
-      if (this.settings.system) {
-        delete this.settings.system.restrictedUntil;
-      }
+      const currentSystem = readOwnDataProperty(this.settings, "system");
+      if (currentSystem === undefined) { this.updateTimestamp(); return this; }
+      if (!isPlainRecord(currentSystem)) throw new TypeError("settings.system must be a readable plain object.");
+      const nextSystem = mergeOwnDataProperties(currentSystem, {}, "settings.system");
+      delete nextSystem.restrictedUntil;
+      return this.update({ settings: { system: nextSystem } as Partial<TSettings> });
     } else {
       if (!isValidISODateString(restrictedUntil)) {
         throw new TypeError("restrictedUntil must be a canonical ISO-8601 UTC timestamp.");
       }
-      this.settings.system = {
-        ...this.settings.system,
-        isRestricted: this.settings.system?.isRestricted ?? false,
+      const currentSystem = readOwnDataProperty(this.settings, "system");
+      if (currentSystem !== undefined && !isPlainRecord(currentSystem)) throw new TypeError("settings.system must be a readable plain object.");
+      const currentRestricted = currentSystem === undefined ? false : readOwnDataProperty(currentSystem, "isRestricted");
+      const nextSystem = mergeOwnDataProperties(currentSystem === undefined ? {} : currentSystem, {
+        isRestricted: typeof currentRestricted === "boolean" ? currentRestricted : false,
         restrictedUntil
-      };
+      }, "settings.system");
+      return this.update({ settings: { system: nextSystem } as Partial<TSettings> });
     }
-    this.updateTimestamp();
-    return this;
   }
 
   /**
@@ -376,14 +415,17 @@ export abstract class MajikSKU<
       throw new TypeError("settings must be a plain object.");
     }
 
-    const nextName = hasName ? assertNonEmptyString(nameValue, "name") : this.name;
+    const nextName = hasName
+      ? assertCharacterLimit(assertNonEmptyString(nameValue, "name"), MAJIK_SKU_SECURITY_LIMITS.nameLength, "name")
+      : this.name;
     const nextSlug = hasSlug
-      ? assertNonEmptyString(
-          typeof slugValue === "string" ? slugValue : "",
+      ? assertCharacterLimit(
+          assertNonEmptyString(typeof slugValue === "string" ? slugValue : "", "slug"),
+          MAJIK_SKU_SECURITY_LIMITS.slugLength,
           "slug"
         )
       : hasName
-        ? slugify(nextName)
+        ? assertCharacterLimit(slugify(nextName), MAJIK_SKU_SECURITY_LIMITS.slugLength, "slug")
         : this.slug;
     const nextMetadata = hasMetadata
       ? mergeOwnDataProperties(this.metadata, metadataPatch, "metadata")
@@ -391,6 +433,7 @@ export abstract class MajikSKU<
     const nextSettings = hasSettings
       ? mergeOwnDataProperties(this.settings, settingsPatch, "settings")
       : this.settings;
+    assertSafeDataGraph({ metadata: nextMetadata, settings: nextSettings }, "SKU update");
 
     const previousName = this.name;
     const previousSlug = this.slug;
@@ -536,20 +579,24 @@ export abstract class MajikSKU<
    * Subclasses own domain-specific serialization and deserialization.
    */
   toBaseJSON(): MajikSKUBaseJSON<TMetadata, TSettings, TId> {
+    const metadata = readRequiredOwnDataProperty(this, "metadata");
+    const settings = readRequiredOwnDataProperty(this, "settings");
+    const description = readRequiredOwnDataProperty(metadata, "description");
+    if (!isPlainRecord(description)) throw new TypeError("metadata.description must be a readable plain object.");
     return Object.freeze({
       baseSchemaVersion: MAJIK_SKU_BASE_SCHEMA_VERSION,
-      __type: this.__type,
+      __type: readRequiredOwnDataProperty(this, "__type") as string,
       __object: "json",
-      id: this.id,
-      slug: this.slug,
-      name: this.name,
-      category: this.category,
-      type: this.type,
-      status: this.status,
-      timestamp: this.timestamp,
-      last_update: this.last_update,
-      metadata: this.metadata as MajikSKUDeepReadonly<TMetadata>,
-      settings: this.settings as MajikSKUDeepReadonly<TSettings>
+      id: readRequiredOwnDataProperty(this, "id") as TId,
+      slug: readRequiredOwnDataProperty(this, "slug") as string,
+      name: readRequiredOwnDataProperty(this, "name") as string,
+      category: readRequiredOwnDataProperty(metadata, "category") as string,
+      type: readRequiredOwnDataProperty(metadata, "type") as TMetadata["type"],
+      status: readRequiredOwnDataProperty(settings, "status") as TSettings["status"],
+      timestamp: readRequiredOwnDataProperty(this, "timestamp") as string,
+      last_update: readRequiredOwnDataProperty(this, "last_update") as string,
+      metadata: metadata as MajikSKUDeepReadonly<TMetadata>,
+      settings: settings as MajikSKUDeepReadonly<TSettings>
     });
   }
 
@@ -565,11 +612,7 @@ export abstract class MajikSKU<
    * @throws {TypeError} If JSON serialization does not produce text.
    */
   serialize(space?: string | number): string {
-    const serialized = JSON.stringify(this.toJSON(), null, space);
-    if (serialized === undefined) {
-      throw new TypeError("SKU serialization did not produce JSON text.");
-    }
-    return serialized;
+    return safeJsonStringify(this.toJSON(), "SKU JSON", space);
   }
 
   /**
@@ -587,25 +630,19 @@ export abstract class MajikSKU<
     };
 
     if (!isNonEmptyString(this.id)) {
-      addIssue(
-        MAJIK_SKU_VALIDATION_CODES.idRequired,
-        "id",
-        "must be a non-empty string"
-      );
+      addIssue(MAJIK_SKU_VALIDATION_CODES.idRequired, "id", "must be a non-empty string");
+    } else if (!isWithinCharacterLimit(this.id, MAJIK_SKU_SECURITY_LIMITS.idLength)) {
+      addIssue(MAJIK_SKU_VALIDATION_CODES.limitExceeded, "id", "must not exceed " + MAJIK_SKU_SECURITY_LIMITS.idLength + " characters");
     }
     if (!isNonEmptyString(this.name)) {
-      addIssue(
-        MAJIK_SKU_VALIDATION_CODES.nameRequired,
-        "name",
-        "must be a non-empty string"
-      );
+      addIssue(MAJIK_SKU_VALIDATION_CODES.nameRequired, "name", "must be a non-empty string");
+    } else if (!isWithinCharacterLimit(this.name, MAJIK_SKU_SECURITY_LIMITS.nameLength)) {
+      addIssue(MAJIK_SKU_VALIDATION_CODES.limitExceeded, "name", "must not exceed " + MAJIK_SKU_SECURITY_LIMITS.nameLength + " characters");
     }
     if (!isNonEmptyString(this.slug)) {
-      addIssue(
-        MAJIK_SKU_VALIDATION_CODES.slugRequired,
-        "slug",
-        "must be a non-empty string"
-      );
+      addIssue(MAJIK_SKU_VALIDATION_CODES.slugRequired, "slug", "must be a non-empty string");
+    } else if (!isWithinCharacterLimit(this.slug, MAJIK_SKU_SECURITY_LIMITS.slugLength)) {
+      addIssue(MAJIK_SKU_VALIDATION_CODES.limitExceeded, "slug", "must not exceed " + MAJIK_SKU_SECURITY_LIMITS.slugLength + " characters");
     }
     if (!isValidISODateString(this.timestamp)) {
       addIssue(
@@ -622,6 +659,12 @@ export abstract class MajikSKU<
       );
     }
 
+    try {
+      assertSafeDataGraph({ metadata: this.metadata, settings: this.settings }, "SKU data");
+    } catch (error) {
+      addIssue(MAJIK_SKU_VALIDATION_CODES.dataInvalid, "data", error instanceof Error ? error.message : "contains data that cannot be inspected safely");
+    }
+
     const metadata: unknown = this.metadata;
     if (!isPlainRecord(metadata)) {
       addIssue(
@@ -632,20 +675,16 @@ export abstract class MajikSKU<
     } else {
       const category = readOwnDataProperty(metadata, "category");
       if (!isNonEmptyString(category)) {
-        addIssue(
-          MAJIK_SKU_VALIDATION_CODES.categoryRequired,
-          "metadata.category",
-          "must be a non-empty string"
-        );
+        addIssue(MAJIK_SKU_VALIDATION_CODES.categoryRequired, "metadata.category", "must be a non-empty string");
+      } else if (!isWithinCharacterLimit(category, MAJIK_SKU_SECURITY_LIMITS.categoryLength)) {
+        addIssue(MAJIK_SKU_VALIDATION_CODES.limitExceeded, "metadata.category", "must not exceed " + MAJIK_SKU_SECURITY_LIMITS.categoryLength + " characters");
       }
 
       const type = readOwnDataProperty(metadata, "type");
       if (!isNonEmptyString(type)) {
-        addIssue(
-          MAJIK_SKU_VALIDATION_CODES.typeRequired,
-          "metadata.type",
-          "must be a non-empty string"
-        );
+        addIssue(MAJIK_SKU_VALIDATION_CODES.typeRequired, "metadata.type", "must be a non-empty string");
+      } else if (!isWithinCharacterLimit(type, MAJIK_SKU_SECURITY_LIMITS.typeLength)) {
+        addIssue(MAJIK_SKU_VALIDATION_CODES.limitExceeded, "metadata.type", "must not exceed " + MAJIK_SKU_SECURITY_LIMITS.typeLength + " characters");
       }
 
       const sku = readOwnDataProperty(metadata, "sku");
@@ -667,35 +706,23 @@ export abstract class MajikSKU<
       } else {
         const descriptionText = readOwnDataProperty(description, "text");
         if (!isNonEmptyString(descriptionText)) {
-          addIssue(
-            MAJIK_SKU_VALIDATION_CODES.descriptionTextRequired,
-            "metadata.description.text",
-            "must be a non-empty string"
-          );
+          addIssue(MAJIK_SKU_VALIDATION_CODES.descriptionTextRequired, "metadata.description.text", "must be a non-empty string");
+        } else if (typeof descriptionText === "string" && (descriptionText.length > MAJIK_SKU_SECURITY_LIMITS.descriptionTextBytes || utf8ByteLength(descriptionText) > MAJIK_SKU_SECURITY_LIMITS.descriptionTextBytes)) {
+          addIssue(MAJIK_SKU_VALIDATION_CODES.limitExceeded, "metadata.description.text", "must not exceed " + MAJIK_SKU_SECURITY_LIMITS.descriptionTextBytes + " UTF-8 bytes");
         }
 
         const descriptionHtml = readOwnDataProperty(description, "html");
-        if (
-          descriptionHtml !== undefined &&
-          !isNonEmptyString(descriptionHtml)
-        ) {
-          addIssue(
-            MAJIK_SKU_VALIDATION_CODES.descriptionHtmlInvalid,
-            "metadata.description.html",
-            "must be a non-empty string when provided"
-          );
+        if (descriptionHtml !== undefined && !isNonEmptyString(descriptionHtml)) {
+          addIssue(MAJIK_SKU_VALIDATION_CODES.descriptionHtmlInvalid, "metadata.description.html", "must be a non-empty string when provided");
+        } else if (typeof descriptionHtml === "string" && (descriptionHtml.length > MAJIK_SKU_SECURITY_LIMITS.htmlDescriptionBytes || utf8ByteLength(descriptionHtml) > MAJIK_SKU_SECURITY_LIMITS.htmlDescriptionBytes)) {
+          addIssue(MAJIK_SKU_VALIDATION_CODES.limitExceeded, "metadata.description.html", "must not exceed " + MAJIK_SKU_SECURITY_LIMITS.htmlDescriptionBytes + " UTF-8 bytes");
         }
 
         const descriptionSeo = readOwnDataProperty(description, "seo");
-        if (
-          descriptionSeo !== undefined &&
-          !isNonEmptyString(descriptionSeo)
-        ) {
-          addIssue(
-            MAJIK_SKU_VALIDATION_CODES.descriptionSeoInvalid,
-            "metadata.description.seo",
-            "must be a non-empty string when provided"
-          );
+        if (descriptionSeo !== undefined && !isNonEmptyString(descriptionSeo)) {
+          addIssue(MAJIK_SKU_VALIDATION_CODES.descriptionSeoInvalid, "metadata.description.seo", "must be a non-empty string when provided");
+        } else if (typeof descriptionSeo === "string" && !isWithinCharacterLimit(descriptionSeo, MAJIK_SKU_SECURITY_LIMITS.seoDescriptionLength)) {
+          addIssue(MAJIK_SKU_VALIDATION_CODES.limitExceeded, "metadata.description.seo", "must not exceed " + MAJIK_SKU_SECURITY_LIMITS.seoDescriptionLength + " characters");
         }
       }
 
@@ -726,15 +753,15 @@ export abstract class MajikSKU<
               "metadata.photos",
               "must be an array when provided"
             );
+          } else if (photosLength > MAJIK_SKU_SECURITY_LIMITS.photoEntries) {
+            addIssue(MAJIK_SKU_VALIDATION_CODES.limitExceeded, "metadata.photos", "must not contain more than " + MAJIK_SKU_SECURITY_LIMITS.photoEntries + " entries");
           } else {
             for (let index = 0; index < photosLength; index += 1) {
               const photo = readOwnDataProperty(photosValue, String(index));
               if (!isNonEmptyString(photo)) {
-                addIssue(
-                  MAJIK_SKU_VALIDATION_CODES.photoInvalid,
-                  "metadata.photos[" + index + "]",
-                  "must be a non-empty string"
-                );
+                addIssue(MAJIK_SKU_VALIDATION_CODES.photoInvalid, "metadata.photos[" + index + "]", "must be a non-empty string");
+              } else if (typeof photo === "string" && !isWithinCharacterLimit(photo, MAJIK_SKU_SECURITY_LIMITS.photoPathLength)) {
+                addIssue(MAJIK_SKU_VALIDATION_CODES.limitExceeded, "metadata.photos[" + index + "]", "must not exceed " + MAJIK_SKU_SECURITY_LIMITS.photoPathLength + " characters");
               }
             }
           }
@@ -809,3 +836,5 @@ export abstract class MajikSKU<
     this.last_update = new Date().toISOString();
   }
 }
+
+freezeClassApi(MajikSKU);

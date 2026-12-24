@@ -40,3 +40,38 @@ Reports may cover vulnerabilities in:
 - Dependencies where the issue creates a demonstrable risk to MajikSKU consumers.
 
 General usage questions and ordinary bugs that do not have a security impact can be reported through the repository's regular issue tracker.
+
+
+## Runtime data limits
+
+MajikSKU applies bounded-input safeguards to its common data paths. The current limits are:
+
+| Limit | Maximum |
+| --- | ---: |
+| ID length | 256 characters |
+| Name / slug | 512 characters |
+| Category / type | 256 characters |
+| Description text | 16 KB (UTF-8) |
+| HTML description | 32 KB (UTF-8) |
+| SEO description | 1,024 characters |
+| Photo entries | 500 |
+| Photo URL/path | 2,048 characters |
+| Object nesting | 32 levels |
+| Object properties | 512 per object |
+| Aggregate data payload | 2 MB (UTF-8 JSON) |
+| Capability registrations | 512 per registry |
+| Capability key | 128 characters |
+
+Character limits count Unicode code points. Description and aggregate-payload limits count UTF-8 bytes. The root of a data graph is nesting level 1, and array entries count toward per-object property limits.
+
+### Safe input and serialization behavior
+
+- Constructors, the generic factory, updates, and capability registration inspect own data properties rather than invoking getters.
+- Accessors, unreadable proxy operations, cycles, unsupported values, excessive nesting, excessive property counts, and oversized payloads are rejected.
+- Custom class instances may be present in metadata/settings when their state is available as inspectable own data properties. Prototype methods and inherited getters are not read. Private fields are not visible to this projection.
+- Serialization builds a bounded JSON projection and does not invoke nested custom `toJSON` hooks. A subclass override of the SKU's top-level `toJSON()` method remains an explicit extension point and is called by `serialize()`.
+- Built-in class APIs are frozen to prevent accidental replacement of shared methods. This does not freeze SKU instances or prevent subclasses from declaring their own members.
+
+Metadata and settings remain intentionally mutable live references for compatibility. Direct mutation bypasses setter-time checks and automatic timestamp updates; call `validateSelf()` or `assertValid()` before trusting directly mutated values.
+
+These safeguards reduce accidental resource exhaustion and unsafe property execution. They are not a JavaScript sandbox and cannot prevent side effects from arbitrary proxy traps or malicious code already executing in the same process.

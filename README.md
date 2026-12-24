@@ -135,6 +135,7 @@ A registry preserves insertion order and capability object references. It reject
 - Concrete SKU classes own domain rules, domain-specific state, and domain-specific serialization.
 - Updates to metadata and settings are shallow merges. Nested objects are replaced rather than recursively merged.
 - `toBaseJSON()` freezes the outer projection and exposes readonly TypeScript views. It does not deep-clone or deep-freeze metadata and settings.
+- Input and serialization paths enforce bounded data limits and inspect own data properties without invoking getters; see the [Security Policy](./SECURITY.md) for exact limits and compatibility details.
 - Use `MajikMoney` from `@thezelijah/majik-money` for monetary values and calculations in pricing, cost, finance, cashflow, and runway extensions. The shared SKU identity remains money-neutral.
 
 ## Documentation
