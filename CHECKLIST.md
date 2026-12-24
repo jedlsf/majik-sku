@@ -28,9 +28,18 @@ Items are checked only after implementation and verification are complete.
 - [x] Define initialization and base JSON contracts.
 - [x] Add branded ID helper.
 - [x] Review mutable versus readonly metadata for stable API.
-- [ ] Define capability composition/registration semantics.
+- [x] Define capability composition/registration semantics.
 - [ ] Verify stable, namespaced validation error codes with the new validation tests.
 - [x] Define the versioned shared base serialization contract (baseSchemaVersion 1).
+
+## Capability composition
+
+- [x] Add the optional standalone key-based capability registry.
+- [x] Preserve capability config generic compatibility and support literal key types.
+- [x] Define duplicate-key rejection, explicit removal, insertion order, and frozen list snapshots.
+- [x] Keep registry ownership and capability lifecycle outside the abstract MajikSKU root.
+- [x] Add runtime and compile-time registry coverage.
+- [ ] Run capability registry tests and type checks locally.
 
 ## Core behavior
 

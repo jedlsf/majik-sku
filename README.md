@@ -4,7 +4,7 @@
 
 MajikSKU provides a shared abstract root for catalogued entities such as products, services, and subscriptions. It standardizes identity, common metadata, settings, lifecycle operations, validation, and shared serialization—without forcing every SKU to inherit inventory, billing, finance, or ticketing behavior.
 
-> **Development status:** Phase 0 foundation and PRs #2–#3 are merged. PR #4 introduces structured validation results and stable issue codes. The API remains pre-1.0 and may introduce breaking changes.
+> **Development status:** PRs #1–#4 are merged. PR #5 adds an optional, typed capability registry without adding capability behavior to the abstract root. The API remains pre-1.0 and may introduce breaking changes.
 
 ## Why MajikSKU?
 
@@ -125,6 +125,59 @@ All core implementation lives under src/core. Consumers import through public fa
 - src/majik-sku.ts — focused root-class and contract entry.
 
 Shared helpers live under src/core/utils. Internal paths are not public API.
+
+## Optional capabilities
+
+Capability behavior remains outside the abstract root. A concrete SKU can expose fixed capabilities as ordinary typed properties, or own a registry when capabilities need to be attached and removed at runtime.
+
+A capability uses a stable, namespaced key. The original config generic remains the first type parameter; the optional second parameter narrows the key to a literal:
+
+~~~ts
+import {
+  MajikSKUCapabilityRegistry,
+  type MajikSKUCapability
+} from "@thezelijah/majik-sku";
+
+interface InventoryCapability
+  extends MajikSKUCapability<
+    { readonly warehouseId: string },
+    "majik.product.inventory"
+  > {
+  readonly availableUnits: number;
+}
+
+interface PricingCapability
+  extends MajikSKUCapability<
+    { readonly priceBookId: string },
+    "majik.product.pricing"
+  > {
+  readonly priceBookId: string;
+}
+
+type ProductCapability = InventoryCapability | PricingCapability;
+
+const inventoryCapability: InventoryCapability = {
+  key: "majik.product.inventory",
+  config: { warehouseId: "warehouse-001" },
+  availableUnits: 42
+};
+const pricingCapability: PricingCapability = {
+  key: "majik.product.pricing",
+  config: { priceBookId: "retail-default" },
+  priceBookId: "retail-default"
+};
+
+const capabilities = new MajikSKUCapabilityRegistry<ProductCapability>();
+capabilities.register(inventoryCapability);
+capabilities.register(pricingCapability);
+
+const inventory = capabilities.get("majik.product.inventory");
+// inventory is InventoryCapability | undefined
+~~~
+
+A registry enforces one capability per key, rejects duplicate registration rather than silently replacing an implementation, preserves registration order, and provides typed lookup for a closed capability union. Removing a capability is explicit through unregister(); clear() removes all registrations.
+
+The registry belongs to the concrete SKU domain, not MajikSKU. It preserves capability object references and does not clone or freeze capability objects, validate domain-specific state, serialize capabilities, or manage their lifecycle. Concrete SKU classes own those concerns. A registry is optional; static composition through class properties and interfaces remains the simpler choice when the set of capabilities is fixed.
 
 ## Money handling
 

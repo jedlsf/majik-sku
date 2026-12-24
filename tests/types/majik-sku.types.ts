@@ -2,17 +2,43 @@ import {
   MAJIK_SKU_VALIDATION_CODES,
   MajikSKU,
   MajikSKUValidationResult,
+  MajikSKUCapabilityRegistry,
   isValidISODateString,
   type Brand,
   type MajikSKUBaseMetadata,
   type MajikSKUInit,
   type MajikSKUSettings,
   type MajikSKUValidationCode,
-  type MajikSKUValidationIssue
+  type MajikSKUValidationIssue,
+  type MajikSKUCapability
 } from "../../src/index.js";
 
 type State = "draft" | "active";
 type Visibility = "public" | "private";
+
+interface InventoryCapability
+  extends MajikSKUCapability<
+    { readonly warehouseId: string },
+    "majik.product.inventory"
+  > {
+  readonly availableUnits: number;
+}
+
+interface PricingCapability
+  extends MajikSKUCapability<
+    { readonly priceBookId: string },
+    "majik.product.pricing"
+  > {
+  readonly priceBookId: string;
+}
+
+interface LegacyCapability
+  extends MajikSKUCapability<{ readonly enabled: boolean }> {
+  readonly enabled: boolean;
+}
+
+type ProductCapability = InventoryCapability | PricingCapability;
+
 type ProductId = Brand<string, "ProductId">;
 type SubscriptionId = Brand<string, "SubscriptionId">;
 
@@ -57,6 +83,29 @@ class TypedProduct extends MajikSKU<ExtendedMetadata, ExtendedSettings, ProductI
 declare const productId: ProductId;
 declare const subscriptionId: SubscriptionId;
 declare const typedProduct: TypedProduct;
+declare const inventoryCapability: InventoryCapability;
+declare const pricingCapability: PricingCapability;
+declare const legacyCapability: LegacyCapability;
+
+const capabilityRegistry = new MajikSKUCapabilityRegistry<ProductCapability>();
+capabilityRegistry.register(inventoryCapability).register(pricingCapability);
+const registeredInventory: InventoryCapability | undefined =
+  capabilityRegistry.get("majik.product.inventory");
+const availableUnits: number | undefined =
+  capabilityRegistry.get("majik.product.inventory")?.availableUnits;
+const registeredPricing: PricingCapability | undefined =
+  capabilityRegistry.get("majik.product.pricing");
+
+const legacyRegistry = new MajikSKUCapabilityRegistry<LegacyCapability>();
+legacyRegistry.register(legacyCapability);
+const legacyLookup: LegacyCapability | undefined = legacyRegistry.get("legacy.capability");
+
+// @ts-expect-error: closed registries only accept declared capability keys.
+capabilityRegistry.get("majik.product.shipping");
+
+// @ts-expect-error: a shipping capability is not part of the product registry.
+capabilityRegistry.register({ key: "majik.product.shipping" });
+
 
 const region: "global" | "local" = typedProduct.metadata.region;
 const featureCount: number = typedProduct.metadata.features.length;
@@ -125,3 +174,10 @@ void serialized;
 void dateGuardResult;
 void invalidId;
 void invalidStringId;
+
+void capabilityRegistry;
+void registeredInventory;
+void availableUnits;
+void registeredPricing;
+void legacyRegistry;
+void legacyLookup;

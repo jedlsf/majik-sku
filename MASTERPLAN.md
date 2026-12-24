@@ -2,7 +2,7 @@
 
 > A reusable, strongly typed SKU-domain foundation for the Majik ecosystem.
 
-**Status:** Phase 0 merged; Phase 1 core hardening in progress (PR #4 validation contract under review)  
+**Status:** PRs #1–#4 merged; PR #5 defines optional capability registration without expanding the abstract root.  
 **Package:** @thezelijah/majik-sku  
 **Repository:** https://github.com/jedlsf/majik-sku
 
@@ -143,6 +143,21 @@ interface ProductMetadata extends MajikSKUBaseMetadata<"physical" | "digital"> {
 
 Concrete classes extend MajikSKU<ProductMetadata, ProductSettings, ProductId>. Public methods preserve subclass metadata, settings, literal unions, and branded IDs.
 
+## Capability composition and registration
+
+Capabilities are optional domain-owned objects, not universal methods or fields on MajikSKU.
+
+- Use ordinary typed properties/interfaces for a fixed capability set.
+- Use MajikSKUCapabilityRegistry only when a concrete SKU needs optional runtime registration and removal.
+- Give each capability a stable, namespaced, non-empty key (for example, majik.product.inventory).
+- A registry permits one object per key. Duplicate registration throws; replacement requires explicit unregister followed by register.
+- A closed registry generic is a union of the capability interfaces it accepts. Lookups narrow to the matching key.
+- Registration order is preserved. list() returns a frozen array snapshot while retaining references to the capability objects.
+- The registry does not clone or freeze capability objects, validate domain state, serialize data, or run initialization/disposal hooks.
+- The concrete domain owns its registry, capability state, validation, lifecycle, and serialization. MajikSKU does not expose a registry or alter its three generic parameters.
+
+This is a composition utility, not a capability framework. Do not add capability-specific business rules, dependency graphs, event systems, or lifecycle hooks until real consumers establish those requirements.
+
 ## Engineering standards
 
 - ESM-first with explicit public exports.
@@ -162,10 +177,11 @@ Concrete classes extend MajikSKU<ProductMetadata, ProductSettings, ProductId>. P
 4. Standardize validation and base serialization.
 5. Add type and runtime test coverage.
 6. Finalize facades and package exports.
-7. Prepare migration guides for MajikProduct, MajikService, and MajikSubscription.
-8. Migrate each SDK independently and verify domain-specific behavior.
-9. Add optional capability families in separate testable work.
-10. Release stable 1.0 after initial consumers pass compatibility review.
+7. Define optional capability composition and registration contracts.
+8. Prepare migration guides for MajikProduct, MajikService, and MajikSubscription.
+9. Migrate each SDK independently and verify domain-specific behavior.
+10. Add optional capability families in separate testable work.
+11. Release stable 1.0 after initial consumers pass compatibility review.
 
 ## Definition of done
 
