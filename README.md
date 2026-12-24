@@ -4,7 +4,7 @@
 
 MajikSKU provides a shared abstract root for catalogued entities such as products, services, and subscriptions. It standardizes identity, common metadata, settings, lifecycle operations, validation, and shared serialization—without forcing every SKU to inherit inventory, billing, finance, or ticketing behavior.
 
-> **Development status:** PRs #1–#4 are merged. PR #5 adds an optional, typed capability registry without adding capability behavior to the abstract root. The API remains pre-1.0 and may introduce breaking changes.
+> **Development status:** PRs #1–#6 are merged. PR #7 hardens validation against throwing accessors and hostile property-descriptor traps. The API remains pre-1.0 and may introduce breaking changes.
 
 ## Why MajikSKU?
 

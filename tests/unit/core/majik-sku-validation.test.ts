@@ -149,6 +149,99 @@ describe("MajikSKU validation", () => {
     ]);
   });
 
+  it("returns a structured validation issue for throwing metadata accessors", () => {
+    const init = createInit();
+    Object.defineProperty(init.metadata, "category", {
+      configurable: true,
+      enumerable: true,
+      get() {
+        throw new Error("category getter must not be invoked");
+      }
+    });
+
+    expect(() => new ValidationSKU(init)).toThrow(MajikSKUValidationError);
+
+    try {
+      new ValidationSKU(init);
+      throw new Error("Expected constructor validation to fail.");
+    } catch (error) {
+      expect(error).toBeInstanceOf(MajikSKUValidationError);
+      if (!(error instanceof MajikSKUValidationError)) {
+        throw error;
+      }
+      expect(error.issues.map((issue) => issue.code)).toContain(
+        MAJIK_SKU_VALIDATION_CODES.categoryRequired
+      );
+    }
+  });
+
+  it("handles proxy descriptor traps without leaking raw exceptions", () => {
+    const init = createInit();
+    init.metadata = new Proxy(init.metadata, {
+      getOwnPropertyDescriptor(target, property) {
+        if (property === "category") {
+          throw new Error("category descriptor trap");
+        }
+        return Reflect.getOwnPropertyDescriptor(target, property);
+      }
+    });
+
+    expect(() => new ValidationSKU(init)).toThrow(MajikSKUValidationError);
+
+    try {
+      new ValidationSKU(init);
+      throw new Error("Expected constructor validation to fail.");
+    } catch (error) {
+      expect(error).toBeInstanceOf(MajikSKUValidationError);
+      if (!(error instanceof MajikSKUValidationError)) {
+        throw error;
+      }
+      expect(error.issues.map((issue) => issue.code)).toContain(
+        MAJIK_SKU_VALIDATION_CODES.categoryRequired
+      );
+    }
+  });
+
+  it("handles revoked photo-array proxies as structured invalid input", () => {
+    const init = createInit();
+    const revocable = Proxy.revocable<string[]>([], {});
+    revocable.revoke();
+    init.metadata.photos = revocable.proxy;
+
+    expect(() => new ValidationSKU(init)).toThrow(MajikSKUValidationError);
+
+    try {
+      new ValidationSKU(init);
+      throw new Error("Expected constructor validation to fail.");
+    } catch (error) {
+      expect(error).toBeInstanceOf(MajikSKUValidationError);
+      if (!(error instanceof MajikSKUValidationError)) {
+        throw error;
+      }
+      expect(error.issues.map((issue) => issue.code)).toContain(
+        MAJIK_SKU_VALIDATION_CODES.photosInvalid
+      );
+    }
+  });
+
+  it("does not invoke nested description accessors during validation", () => {
+    const sku = new ValidationSKU(createInit());
+    Object.defineProperty(sku.metadata.description, "text", {
+      configurable: true,
+      enumerable: true,
+      get() {
+        throw new Error("description getter must not be invoked");
+      }
+    });
+
+    const result = sku.validateBase();
+
+    expect(result.valid).toBe(false);
+    expect(result.issues.map((issue) => issue.code)).toContain(
+      MAJIK_SKU_VALIDATION_CODES.descriptionTextRequired
+    );
+  });
+
   it("aggregates base and subclass issues in base-first order", () => {
     const sku = new DomainValidatedSKU(createInit());
     sku.name = "";
