@@ -287,11 +287,12 @@ export abstract class MajikSKU<
         if (!Array.isArray(metadata.photos)) {
           addIssue("metadata.photos", "must be an array when provided");
         } else {
-          metadata.photos.forEach((photo: unknown, index: number) => {
-            if (!isNonEmptyString(photo)) {
+          const photos: readonly unknown[] = metadata.photos;
+          for (let index = 0; index < photos.length; index += 1) {
+            if (!isNonEmptyString(photos[index])) {
               addIssue("metadata.photos[" + index + "]", "must be a non-empty string");
             }
-          });
+          }
         }
       }
     }
