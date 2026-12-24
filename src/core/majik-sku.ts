@@ -22,7 +22,7 @@ import {
   isWithinCharacterLimit,
   utf8ByteLength
 } from "./security/limits.js";
-import { assertSafeDataGraph, safeJsonStringify, freezeClassApi } from "./security/safe-data.js";
+import { assertSafeDataGraph, createSafeDataProjection, safeJsonStringify, freezeClassApi } from "./security/safe-data.js";
 import {
   MAJIK_SKU_VALIDATION_CODES,
   MajikSKUValidationError,
@@ -166,7 +166,6 @@ export abstract class MajikSKU<
    */
   protected constructor(init: MajikSKUInit<TMetadata, TSettings, TId>) {
     if (typeof init !== "object" || init === null) throw new TypeError("init must be a readable object.");
-    assertSafeDataGraph(init, "init input");
     const id = readOwnDataProperty(init, "id");
     const name = readOwnDataProperty(init, "name");
     const slug = readOwnDataProperty(init, "slug");
@@ -177,7 +176,6 @@ export abstract class MajikSKU<
     if ([id, name, slug, timestamp, lastUpdate, metadata, settings].includes(UNREADABLE_RECORD_VALUE)) {
       throw new TypeError("init contains an accessor or unreadable property.");
     }
-    assertSafeDataGraph({ id, name, slug, timestamp, last_update: lastUpdate, metadata, settings }, "init");
 
     this.id = (typeof id === "string" && isWithinCharacterLimit(id, MAJIK_SKU_SECURITY_LIMITS.idLength) && isNonEmptyString(id) ? id.trim() : id) as TId;
     this.name = (typeof name === "string" && isWithinCharacterLimit(name, MAJIK_SKU_SECURITY_LIMITS.nameLength) && isNonEmptyString(name) ? name.trim() : name) as string;
@@ -273,7 +271,7 @@ export abstract class MajikSKU<
       html: assertUtf8ByteLimit(html, MAJIK_SKU_SECURITY_LIMITS.htmlDescriptionBytes, "description.html"),
       text: assertUtf8ByteLimit(text, MAJIK_SKU_SECURITY_LIMITS.descriptionTextBytes, "description.text")
     }, "metadata.description");
-    return this.update({ metadata: { description: nextDescription } as Partial<TMetadata> });
+    return this.update({ metadata: { description: nextDescription } as unknown as Partial<TMetadata> });
   }
 
   /** Set the plain-text description. */
@@ -283,7 +281,7 @@ export abstract class MajikSKU<
     const nextDescription = mergeOwnDataProperties(currentDescription, {
       text: assertUtf8ByteLimit(text, MAJIK_SKU_SECURITY_LIMITS.descriptionTextBytes, "description.text")
     }, "metadata.description");
-    return this.update({ metadata: { description: nextDescription } as Partial<TMetadata> });
+    return this.update({ metadata: { description: nextDescription } as unknown as Partial<TMetadata> });
   }
 
   /** Set the HTML description. */
@@ -293,7 +291,7 @@ export abstract class MajikSKU<
     const nextDescription = mergeOwnDataProperties(currentDescription, {
       html: assertUtf8ByteLimit(html, MAJIK_SKU_SECURITY_LIMITS.htmlDescriptionBytes, "description.html")
     }, "metadata.description");
-    return this.update({ metadata: { description: nextDescription } as Partial<TMetadata> });
+    return this.update({ metadata: { description: nextDescription } as unknown as Partial<TMetadata> });
   }
 
   /** Set or remove the optional SEO description. */
@@ -309,7 +307,7 @@ export abstract class MajikSKU<
       normalizedSEO === undefined ? {} : { seo: normalizedSEO },
       "metadata.description");
     if (normalizedSEO === undefined) delete nextDescription.seo;
-    return this.update({ metadata: { description: nextDescription } as Partial<TMetadata> });
+    return this.update({ metadata: { description: nextDescription } as unknown as Partial<TMetadata> });
   }
 
   /** Replace the photo list with a validated copy of the supplied strings. */
@@ -334,7 +332,7 @@ export abstract class MajikSKU<
       );
       normalizedPhotos.push(assertNonEmptyString(boundedPhoto, "photos[" + index + "]"));
     }
-    return this.update({ metadata: { photos: normalizedPhotos } as Partial<TMetadata> });
+    return this.update({ metadata: { photos: normalizedPhotos } as unknown as Partial<TMetadata> });
   }
 
   /** Set the lifecycle status and update the timestamp. */
@@ -352,7 +350,7 @@ export abstract class MajikSKU<
     const currentSystem = readOwnDataProperty(this.settings, "system");
     if (currentSystem !== undefined && !isPlainRecord(currentSystem)) throw new TypeError("settings.system must be a readable plain object.");
     const nextSystem = mergeOwnDataProperties(currentSystem === undefined ? {} : currentSystem, { isRestricted }, "settings.system");
-    return this.update({ settings: { system: nextSystem } as Partial<TSettings> });
+    return this.update({ settings: { system: nextSystem } as unknown as Partial<TSettings> });
   }
 
   /** Set or clear the restriction expiry using a canonical UTC timestamp. */
@@ -366,7 +364,7 @@ export abstract class MajikSKU<
       if (!isPlainRecord(currentSystem)) throw new TypeError("settings.system must be a readable plain object.");
       const nextSystem = mergeOwnDataProperties(currentSystem, {}, "settings.system");
       delete nextSystem.restrictedUntil;
-      return this.update({ settings: { system: nextSystem } as Partial<TSettings> });
+      return this.update({ settings: { system: nextSystem } as unknown as Partial<TSettings> });
     } else {
       if (!isValidISODateString(restrictedUntil)) {
         throw new TypeError("restrictedUntil must be a canonical ISO-8601 UTC timestamp.");
@@ -378,7 +376,7 @@ export abstract class MajikSKU<
         isRestricted: typeof currentRestricted === "boolean" ? currentRestricted : false,
         restrictedUntil
       }, "settings.system");
-      return this.update({ settings: { system: nextSystem } as Partial<TSettings> });
+      return this.update({ settings: { system: nextSystem } as unknown as Partial<TSettings> });
     }
   }
 
@@ -542,7 +540,7 @@ export abstract class MajikSKU<
     }
 
     return this.update({
-      settings: { system: nextSystem } as Partial<TSettings>
+      settings: { system: nextSystem } as unknown as Partial<TSettings>
     });
   }
 
@@ -563,7 +561,7 @@ export abstract class MajikSKU<
     delete nextSystem.restrictedUntil;
 
     return this.update({
-      settings: { system: nextSystem } as Partial<TSettings>
+      settings: { system: nextSystem } as unknown as Partial<TSettings>
     });
   }
 

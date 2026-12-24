@@ -159,9 +159,10 @@ export function createSafeDataProjection(value: unknown, fieldName = "data"): un
         if (typeof key === "symbol" || key === "toJSON" || descriptor.value === undefined) continue;
 
         if (includedProperties > 0) addBytes(1, path); // Comma.
-        projectString(key, path + " property name");
-        addBytes(1, path + "." + key); // Colon.
-        output[key] = project(descriptor.value, depth + 1, path + "." + key);
+        const propertyName = String(key);
+        projectString(propertyName, path + " property name");
+        addBytes(1, path + "." + propertyName); // Colon.
+        output[propertyName] = project(descriptor.value, depth + 1, path + "." + propertyName);
         includedProperties += 1;
       }
       return output;

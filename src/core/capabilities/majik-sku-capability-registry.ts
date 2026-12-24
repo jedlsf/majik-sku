@@ -41,7 +41,10 @@ export class MajikSKUCapabilityRegistry<
     let descriptor: PropertyDescriptor | undefined;
     try { descriptor = Object.getOwnPropertyDescriptor(capability, "key"); }
     catch { throw new TypeError("capability.key cannot be inspected safely."); }
-    const key: unknown = descriptor && "value" in descriptor ? descriptor.value : undefined;
+    if (descriptor === undefined || !("value" in descriptor)) {
+      throw new TypeError("capability.key must be an own data property.");
+    }
+    const key: unknown = descriptor.value;
     assertCapabilityKey(key);
 
     let configDescriptor: PropertyDescriptor | undefined;

@@ -99,7 +99,7 @@ export class MajikSKUValidationError extends Error {
     super(snapshot.issues.map((issue) => issue.field + ": " + issue.message).join("; "));
     this.name = "MajikSKUValidationError";
     this.result = result;
-    this.issues = Object.freeze([...snapshot.issues]);
+    this.issues = result.issues;
   }
 }
 

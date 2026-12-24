@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { MajikSKUCapability } from "../../../src/index.js";
 import {
   MAJIK_SKU_SECURITY_LIMITS,
   createSafeDataProjection,
@@ -143,7 +144,7 @@ describe("capability limits", () => {
     let calls = 0;
     const capability = Object.defineProperty({}, "key", { enumerable: true, get() { calls += 1; return "unsafe"; } });
     const registry = new MajikSKUCapabilityRegistry();
-    expect(() => registry.register(capability)).toThrow(/data property/);
+    expect(() => registry.register(capability as unknown as MajikSKUCapability)).toThrow(/data property/);
     expect(calls).toBe(0);
   });
 });
