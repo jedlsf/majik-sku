@@ -316,6 +316,23 @@ These utilities are exported from the package root.
 | `slugify(value)` | Create a URL-friendly slug while preserving Unicode letters and numbers. Throws when the value contains no letters or numbers. |
 | `isValidISODateString(value)` | Check that a string is an exact `Date#toISOString()`-style UTC timestamp. |
 
+### Advanced data and security helpers
+
+The package root also currently re-exports the following lower-level helpers from its utility barrel. They are available from `@thezelijah/majik-sku`; they are not all part of the focused `@thezelijah/majik-sku/majik-sku` subpath.
+
+| Export | Signature | Description |
+| --- | --- | --- |
+| `countCodePoints` | `(value: string, stopAfter?: number): number` | Count Unicode code points. `stopAfter` allows the count to stop once it exceeds a caller-supplied bound. |
+| `isWithinCharacterLimit` | `(value: string, maximum: number): boolean` | Check a string against a Unicode code-point limit. |
+| `utf8ByteLength` | `(value: string): number` | Calculate the UTF-8 byte length of a string. |
+| `assertSafeDataGraph` | `(value: unknown, fieldName?: string): void` | Validate that a value graph can be safely projected within the package's supported data and resource constraints. Throws when it cannot. |
+| `createSafeDataProjection` | `(value: unknown, fieldName?: string): unknown` | Create a bounded JSON-compatible projection using own enumerable data properties. Accessors and unsupported or oversized data are rejected. |
+| `safeJsonStringify` | `(value: unknown, fieldName?: string, space?: string \| number): string` | Safely project and serialize a value to JSON text, enforcing the aggregate output limit. |
+
+`MAJIK_SKU_SECURITY_LIMITS` is also exported from the package root and the `@thezelijah/majik-sku/majik-sku` subpath. It exposes the frozen set of current runtime limits; see the [Security Policy](./SECURITY.md) for their values and semantics.
+
+These are advanced utilities. Most consumers should prefer SKU instance methods such as `validateBase()`, `assertValid()`, `toJSON()`, and `serialize()`.
+
 ## Usage guidance
 
 - Use the package root or documented subpath exports. Do not import from `src/core`.
