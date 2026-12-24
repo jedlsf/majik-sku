@@ -412,6 +412,9 @@ export abstract class MajikSKU<
       },
       "settings.system"
     ) as MajikSKUSystemSettings;
+    if (restrictedUntil === undefined) {
+      delete nextSystem.restrictedUntil;
+    }
 
     return this.update({
       settings: { system: nextSystem } as Partial<TSettings>
