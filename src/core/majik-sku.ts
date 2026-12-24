@@ -2,6 +2,7 @@ import { MAJIK_SKU_BASE_SCHEMA_VERSION } from "./contracts/index.js";
 import type {
   MajikSKUBaseJSON,
   MajikSKUBaseMetadata,
+  MajikSKUDeepReadonly,
   MajikSKUInit,
   MajikSKUSettings
 } from "./contracts/index.js";
@@ -234,8 +235,8 @@ export abstract class MajikSKU<
       status: this.status,
       timestamp: this.timestamp,
       last_update: this.last_update,
-      metadata: this.metadata,
-      settings: this.settings
+      metadata: this.metadata as MajikSKUDeepReadonly<TMetadata>,
+      settings: this.settings as MajikSKUDeepReadonly<TSettings>
     });
   }
 

@@ -4,6 +4,7 @@ export { MAJIK_SKU_BASE_SCHEMA_VERSION } from "./core/contracts/index.js";
 export type {
   MajikSKUBaseJSON,
   MajikSKUBaseMetadata,
+  MajikSKUDeepReadonly,
   MajikSKUDescription,
   MajikSKUInit,
   MajikSKUSettings,

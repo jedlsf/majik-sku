@@ -4,12 +4,12 @@ import type { MajikSKUSettings } from "./majik-sku-settings.js";
 /** Current version of the shared MajikSKU base JSON contract. */
 export const MAJIK_SKU_BASE_SCHEMA_VERSION = 1 as const;
 
-type DeepReadonly<T> = T extends (...args: infer TArgs) => infer TResult
+export type MajikSKUDeepReadonly<T> = T extends (...args: infer TArgs) => infer TResult
   ? (...args: TArgs) => TResult
   : T extends readonly unknown[]
-    ? { readonly [TKey in keyof T]: DeepReadonly<T[TKey]> }
+    ? { readonly [TKey in keyof T]: MajikSKUDeepReadonly<T[TKey]> }
     : T extends object
-      ? { readonly [TKey in keyof T]: DeepReadonly<T[TKey]> }
+      ? { readonly [TKey in keyof T]: MajikSKUDeepReadonly<T[TKey]> }
       : T;
 
 /**
@@ -32,6 +32,6 @@ export interface MajikSKUBaseJSON<
   readonly status: TSettings["status"];
   readonly timestamp: string;
   readonly last_update: string;
-  readonly metadata: DeepReadonly<TMetadata>;
-  readonly settings: DeepReadonly<TSettings>;
+  readonly metadata: MajikSKUDeepReadonly<TMetadata>;
+  readonly settings: MajikSKUDeepReadonly<TSettings>;
 }
