@@ -22,12 +22,12 @@ interface ValidationSettings extends MajikSKUSettings<"active", "private"> {
 class ValidationSKU extends MajikSKU<ValidationMetadata, ValidationSettings> {
   override readonly __type = "ValidationSKU";
 
-  constructor(init: MajikSKUInit<ValidationMetadata, ValidationSettings>) {
+  constructor(init: MajikSKUInit<ValidationMetadata, ValidationSettings, string>) {
     super(init);
   }
 }
 
-function createInit(): MajikSKUInit<ValidationMetadata, ValidationSettings> {
+function createInit(): MajikSKUInit<ValidationMetadata, ValidationSettings, string> {
   return {
     id: "sku_validation_001",
     name: "Validation SKU",
