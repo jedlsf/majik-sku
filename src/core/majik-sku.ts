@@ -42,6 +42,7 @@ function readOwnDataProperty(record: object, key: string): unknown {
   }
 }
 
+/** Check whether a record owns a property without invoking its getter. */
 function hasOwnDataProperty(record: object, key: string): boolean {
   try {
     return Object.getOwnPropertyDescriptor(record, key) !== undefined;
@@ -110,19 +111,33 @@ export abstract class MajikSKU<
   TSettings extends MajikSKUSettings = MajikSKUSettings,
   TId extends string = string
 > {
+  /** Runtime name implemented by the concrete SKU class. */
   abstract readonly __type: string;
+  /** Marker identifying this live instance as a class object. */
   readonly __object = "class" as const;
 
+  /** Stable identifier supplied by the owning domain. */
   readonly id: TId;
+  /** URL-friendly form of the SKU name. */
   slug: string;
+  /** Human-readable name of this SKU. */
   name: string;
+  /** Creation timestamp in canonical ISO-8601 UTC format. */
   readonly timestamp: string;
+  /** Timestamp of the most recent update in canonical ISO-8601 UTC format. */
   last_update: string;
   /** Mutable live metadata; direct changes bypass automatic validation and timestamp updates. */
   metadata: TMetadata;
   /** Mutable live settings; direct changes bypass automatic validation and timestamp updates. */
   settings: TSettings;
 
+  /**
+   * Create a SKU from caller-supplied identity, metadata, and settings.
+   * The constructor validates only fields owned by the common SKU model; it
+   * deliberately does not call subclass validation before subclass setup.
+   * @param init Initial values for the SKU.
+   * @throws {MajikSKUValidationError} If a common SKU field is invalid.
+   */
   protected constructor(init: MajikSKUInit<TMetadata, TSettings, TId>) {
     this.id = (isNonEmptyString(init.id) ? init.id.trim() : init.id) as TId;
     this.name = isNonEmptyString(init.name) ? init.name.trim() : init.name;
@@ -143,36 +158,44 @@ export abstract class MajikSKU<
     }
   }
 
+  /** Return the category stored in the SKU metadata. */
   get category(): string {
     return this.metadata.category;
   }
 
+  /** Return the optional external SKU code. */
   get sku(): string | undefined {
     return this.metadata.sku;
   }
 
+  /** Return the domain-specific SKU type. */
   get type(): TMetadata["type"] {
     return this.metadata.type;
   }
 
+  /** Return the current lifecycle status. */
   get status(): TSettings["status"] {
     return this.settings.status;
   }
 
+  /** Return the current visibility setting. */
   get visibility(): TSettings["visibility"] {
     return this.settings.visibility;
   }
 
+  /** Return whether the SKU is currently marked as restricted. */
   get isRestricted(): boolean {
     return this.settings.system?.isRestricted ?? false;
   }
 
+  /** Return the SEO description, falling back to the plain-text description. */
   get seo(): string {
     return this.metadata.description.seo?.trim()
       ? this.metadata.description.seo
       : this.metadata.description.text;
   }
 
+  /** Set the display name, regenerate its slug, and update the timestamp. */
   setName(name: string): this {
     this.name = assertNonEmptyString(name, "name");
     this.slug = slugify(this.name);
@@ -180,12 +203,14 @@ export abstract class MajikSKU<
     return this;
   }
 
+  /** Set the SKU category and update the timestamp. */
   setCategory(category: string): this {
     this.metadata.category = assertNonEmptyString(category, "category");
     this.updateTimestamp();
     return this;
   }
 
+  /** Set or remove the optional external SKU code. */
   setSKU(sku?: string): this {
     if (!isNonEmptyString(sku)) {
       delete this.metadata.sku;
@@ -196,12 +221,14 @@ export abstract class MajikSKU<
     return this;
   }
 
+  /** Set the domain-specific SKU type and update the timestamp. */
   setType(type: TMetadata["type"]): this {
     this.metadata.type = type;
     this.updateTimestamp();
     return this;
   }
 
+  /** Replace the HTML and plain-text descriptions while preserving SEO text. */
   setDescription(html: string, text: string): this {
     this.metadata.description = {
       ...this.metadata.description,
@@ -212,18 +239,21 @@ export abstract class MajikSKU<
     return this;
   }
 
+  /** Set the plain-text description. */
   setDescriptionText(text: string): this {
     this.metadata.description.text = assertNonEmptyString(text, "description.text");
     this.updateTimestamp();
     return this;
   }
 
+  /** Set the HTML description. */
   setDescriptionHTML(html: string): this {
     this.metadata.description.html = assertNonEmptyString(html, "description.html");
     this.updateTimestamp();
     return this;
   }
 
+  /** Set or remove the optional SEO description. */
   setDescriptionSEO(seo?: string): this {
     if (!isNonEmptyString(seo)) {
       delete this.metadata.description.seo;
@@ -234,6 +264,7 @@ export abstract class MajikSKU<
     return this;
   }
 
+  /** Replace the photo list with a validated copy of the supplied strings. */
   setPhotos(photos: readonly string[]): this {
     if (!Array.isArray(photos)) {
       throw new TypeError("photos must be an array of strings.");
@@ -253,24 +284,28 @@ export abstract class MajikSKU<
     return this;
   }
 
+  /** Set the lifecycle status and update the timestamp. */
   setStatus(status: TSettings["status"]): this {
     this.settings.status = status;
     this.updateTimestamp();
     return this;
   }
 
+  /** Set the visibility value and update the timestamp. */
   setVisibility(visibility: TSettings["visibility"]): this {
     this.settings.visibility = visibility;
     this.updateTimestamp();
     return this;
   }
 
+  /** Set the restriction flag without changing its optional expiry. */
   setRestricted(isRestricted: boolean): this {
     this.settings.system = { ...this.settings.system, isRestricted };
     this.updateTimestamp();
     return this;
   }
 
+  /** Set or clear the restriction expiry using a canonical UTC timestamp. */
   setRestrictedUntil(restrictedUntil?: string): this {
     if (!isNonEmptyString(restrictedUntil)) {
       if (this.settings.system) {
@@ -381,17 +416,29 @@ export abstract class MajikSKU<
     return this;
   }
 
-  /** Shallow-merge a typed metadata patch and validate the resulting SKU. */
+  /**
+   * Shallow-merge a typed metadata patch and validate the resulting SKU.
+   * @param metadata Metadata fields to merge into the current metadata.
+   * @returns This SKU, allowing the call to be chained.
+   */
   updateMetadata(metadata: Partial<TMetadata>): this {
     return this.update({ metadata });
   }
 
-  /** Shallow-merge a typed settings patch and validate the resulting SKU. */
+  /**
+   * Shallow-merge a typed settings patch and validate the resulting SKU.
+   * @param settings Settings fields to merge into the current settings.
+   * @returns This SKU, allowing the call to be chained.
+   */
   updateSettings(settings: Partial<TSettings>): this {
     return this.update({ settings });
   }
 
-  /** Mark this SKU as restricted, optionally until a canonical UTC timestamp. */
+  /**
+   * Mark this SKU as restricted, optionally until a canonical UTC timestamp.
+   * @param restrictedUntil Optional restriction expiry in Date#toISOString format.
+   * @returns This SKU, allowing the call to be chained.
+   */
   restrict(restrictedUntil?: string): this {
     if (
       restrictedUntil !== undefined &&
@@ -424,7 +471,7 @@ export abstract class MajikSKU<
     });
   }
 
-  /** Clear a restriction and its optional expiry timestamp. */
+  /** Clear the restriction flag and remove any restriction expiry timestamp. */
   unrestrict(): this {
     const currentSystem = readOwnDataProperty(this.settings, "system");
     if (
@@ -445,23 +492,34 @@ export abstract class MajikSKU<
     });
   }
 
-  /** Update last_update without changing any other SKU field. */
+  /** Update `last_update` without changing any other SKU field. */
   touch(): this {
     this.updateTimestamp();
     return this;
   }
 
-  /** Validate only the common SKU contract without throwing. */
+  /**
+   * Validate only the common SKU contract without throwing.
+   * @returns The common-field validation result.
+   */
   validateBase(): MajikSKUValidationResult {
     return this.collectBaseValidationResult();
   }
 
-  /** Subclasses may override and combine their issues with super.validateSelf(). */
+  /**
+   * Validate the SKU contract. Subclasses can add checks and combine them with
+   * `super.validateSelf()` using `MajikSKUValidationResult.combine()`.
+   * @returns The validation result for the SKU.
+   */
   validateSelf(): MajikSKUValidationResult {
     return this.validateBase();
   }
 
-  /** Validate the complete SKU contract and throw when any issue is present. */
+  /**
+   * Validate the complete SKU contract and throw when any issue is present.
+   * @returns This SKU when validation succeeds.
+   * @throws {MajikSKUValidationError} When one or more validation issues exist.
+   */
   assertValid(): this {
     const result = this.validateSelf();
     if (!result.valid) {
@@ -495,12 +553,17 @@ export abstract class MajikSKU<
     });
   }
 
-  /** JSON.stringify() delegates to this method; subclasses may extend it. */
+  /** Return the shared JSON projection; subclasses may override to add their fields. */
   toJSON(): MajikSKUBaseJSON<TMetadata, TSettings, TId> {
     return this.toBaseJSON();
   }
 
-  /** Serialize this SKU through its overridable JSON projection. */
+  /**
+   * Serialize this SKU through its overridable JSON projection.
+   * @param space Optional JSON indentation spacing, as accepted by JSON.stringify.
+   * @returns The serialized JSON text.
+   * @throws {TypeError} If JSON serialization does not produce text.
+   */
   serialize(space?: string | number): string {
     const serialized = JSON.stringify(this.toJSON(), null, space);
     if (serialized === undefined) {
@@ -513,6 +576,7 @@ export abstract class MajikSKU<
    * Collect the common runtime invariants without dispatching to subclass
    * overrides. This is safe to use during base construction.
    */
+  /** Collect base invariants without dispatching to subclass overrides. */
   private collectBaseValidationResult(): MajikSKUValidationResult {
     const issues: MajikSKUValidationIssue[] = [];
     const addIssue = (
@@ -741,6 +805,7 @@ export abstract class MajikSKU<
     return new MajikSKUValidationResult(issues);
   }
 
+  /** Set `last_update` to the current time in canonical ISO-8601 UTC format. */
   protected updateTimestamp(): void {
     this.last_update = new Date().toISOString();
   }

@@ -1,3 +1,4 @@
+/** Stable machine-readable codes returned by common MajikSKU validation. */
 export const MAJIK_SKU_VALIDATION_CODES = Object.freeze({
   idRequired: "majik-sku.id.required",
   nameRequired: "majik-sku.name.required",
@@ -22,20 +23,29 @@ export const MAJIK_SKU_VALIDATION_CODES = Object.freeze({
   restrictedUntilInvalid: "majik-sku.settings.system.restrictedUntil.invalid"
 } as const);
 
+/** Union of all stable validation issue codes exposed by this package. */
 export type MajikSKUValidationCode =
   (typeof MAJIK_SKU_VALIDATION_CODES)[keyof typeof MAJIK_SKU_VALIDATION_CODES];
 
+/** One validation problem, including its stable code and field path. */
 export interface MajikSKUValidationIssue {
+  /** Stable machine-readable identifier for the problem. */
   readonly code: string;
+  /** Dot- or bracket-separated path identifying the invalid field. */
   readonly field: string;
+  /** Human-readable explanation of what is invalid. */
   readonly message: string;
 }
 
 /** Immutable snapshot of validation issues in their original evaluation order. */
+/** Immutable result containing validation status and ordered issues. */
 export class MajikSKUValidationResult {
+  /** True when the result contains no issues. */
   readonly valid: boolean;
+  /** Frozen validation issues in the order they were collected. */
   readonly issues: readonly MajikSKUValidationIssue[];
 
+  /** Create an immutable result from the supplied validation issues. */
   constructor(issues: readonly MajikSKUValidationIssue[] = []) {
     this.issues = Object.freeze(
       issues.map((issue) => Object.freeze({ ...issue }))
@@ -45,6 +55,7 @@ export class MajikSKUValidationResult {
   }
 
   /** Combine results in argument order without changing any source result. */
+  /** Combine results in argument order without modifying the source results. */
   static combine(...results: MajikSKUValidationResult[]): MajikSKUValidationResult {
     return new MajikSKUValidationResult(
       results.flatMap((result) => result.issues)
@@ -52,10 +63,14 @@ export class MajikSKUValidationResult {
   }
 }
 
+/** Error thrown when a SKU fails validation through a throwing API. */
 export class MajikSKUValidationError extends Error {
+  /** Complete immutable validation result that caused this error. */
   readonly result: MajikSKUValidationResult;
+  /** Convenience reference to the issues in `result`. */
   readonly issues: readonly MajikSKUValidationIssue[];
 
+  /** Create an error from a validation result. */
   constructor(result: MajikSKUValidationResult) {
     super(
       result.issues

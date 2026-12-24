@@ -13,8 +13,10 @@ import type {
 export class MajikSKUCapabilityRegistry<
   TCapability extends MajikSKUCapability = MajikSKUCapability
 > {
+  /** Insertion-ordered storage keyed by each capability's stable key. */
   private readonly registered = new Map<string, TCapability>();
 
+  /** Return the number of capabilities currently registered. */
   get size(): number {
     return this.registered.size;
   }
