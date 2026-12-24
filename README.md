@@ -156,6 +156,17 @@ interface PricingCapability
 
 type ProductCapability = InventoryCapability | PricingCapability;
 
+const inventoryCapability: InventoryCapability = {
+  key: "majik.product.inventory",
+  config: { warehouseId: "warehouse-001" },
+  availableUnits: 42
+};
+const pricingCapability: PricingCapability = {
+  key: "majik.product.pricing",
+  config: { priceBookId: "retail-default" },
+  priceBookId: "retail-default"
+};
+
 const capabilities = new MajikSKUCapabilityRegistry<ProductCapability>();
 capabilities.register(inventoryCapability);
 capabilities.register(pricingCapability);
