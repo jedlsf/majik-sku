@@ -38,7 +38,6 @@ export interface MajikSKUValidationIssue {
 }
 
 /** Immutable snapshot of validation issues in their original evaluation order. */
-/** Immutable result containing validation status and ordered issues. */
 export class MajikSKUValidationResult {
   /** True when the result contains no issues. */
   readonly valid: boolean;
@@ -55,7 +54,6 @@ export class MajikSKUValidationResult {
   }
 
   /** Combine results in argument order without changing any source result. */
-  /** Combine results in argument order without modifying the source results. */
   static combine(...results: MajikSKUValidationResult[]): MajikSKUValidationResult {
     return new MajikSKUValidationResult(
       results.flatMap((result) => result.issues)
