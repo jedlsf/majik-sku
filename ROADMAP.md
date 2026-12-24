@@ -1,6 +1,6 @@
 # MajikSKU — Roadmap
 
-This roadmap separates the reusable domain foundation from optional capabilities and downstream migrations. PRs #1–#7 are merged; PR #8 finalizes a dedicated public capability package entry point.
+This roadmap separates the reusable domain foundation from optional capabilities and downstream migrations. PRs #1–#8 are merged; PR #9 completes the ready-to-use public SKU facade before downstream domain subclasses.
 
 ## Phase 0 — Repository foundation (merged)
 
