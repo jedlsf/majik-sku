@@ -56,7 +56,13 @@ Subclasses combine their own checks with the base result in base-first order:
 ~~~ts
 override validateSelf(): MajikSKUValidationResult {
   const base = super.validateSelf();
-  const domain = new MajikSKUValidationResult(domainIssues);
+  const domain = new MajikSKUValidationResult([
+    {
+      code: "majik-product.inventory.stock.invalid",
+      field: "inventory.stock",
+      message: "must be a non-negative integer"
+    }
+  ]);
   return MajikSKUValidationResult.combine(base, domain);
 }
 ~~~

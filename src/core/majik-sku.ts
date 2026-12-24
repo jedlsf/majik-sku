@@ -17,6 +17,7 @@ import {
   MAJIK_SKU_VALIDATION_CODES,
   MajikSKUValidationError,
   MajikSKUValidationResult,
+  type MajikSKUValidationCode,
   type MajikSKUValidationIssue
 } from "./validation/index.js";
 
@@ -252,57 +253,117 @@ export abstract class MajikSKU<
    */
   private collectBaseValidationResult(): MajikSKUValidationResult {
     const issues: MajikSKUValidationIssue[] = [];
-    const addIssue = (code: MajikSKUValidationIssue["code"], field: string, message: string): void => {
+    const addIssue = (
+      code: MajikSKUValidationCode,
+      field: string,
+      message: string
+    ): void => {
       issues.push({ code, field, message });
     };
 
     if (!isNonEmptyString(this.id)) {
-      addIssue(MAJIK_SKU_VALIDATION_CODES.idRequired, "id", "must be a non-empty string");
+      addIssue(
+      MAJIK_SKU_VALIDATION_CODES.idRequired,
+      "id",
+      "must be a non-empty string"
+    );
     }
     if (!isNonEmptyString(this.name)) {
-      addIssue(MAJIK_SKU_VALIDATION_CODES.nameRequired, "name", "must be a non-empty string");
+      addIssue(
+      MAJIK_SKU_VALIDATION_CODES.nameRequired,
+      "name",
+      "must be a non-empty string"
+    );
     }
     if (!isNonEmptyString(this.slug)) {
-      addIssue(MAJIK_SKU_VALIDATION_CODES.slugRequired, "slug", "must be a non-empty string");
+      addIssue(
+      MAJIK_SKU_VALIDATION_CODES.slugRequired,
+      "slug",
+      "must be a non-empty string"
+    );
     }
     if (!isValidISODateString(this.timestamp)) {
-      addIssue(MAJIK_SKU_VALIDATION_CODES.timestampInvalid, "timestamp", "must be a canonical ISO-8601 UTC timestamp");
+      addIssue(
+      MAJIK_SKU_VALIDATION_CODES.timestampInvalid,
+      "timestamp",
+      "must be a canonical ISO-8601 UTC timestamp"
+    );
     }
     if (!isValidISODateString(this.last_update)) {
-      addIssue(MAJIK_SKU_VALIDATION_CODES.lastUpdateInvalid, "last_update", "must be a canonical ISO-8601 UTC timestamp");
+      addIssue(
+      MAJIK_SKU_VALIDATION_CODES.lastUpdateInvalid,
+      "last_update",
+      "must be a canonical ISO-8601 UTC timestamp"
+    );
     }
 
     const metadata: unknown = this.metadata;
     if (!isPlainRecord(metadata)) {
-      addIssue(MAJIK_SKU_VALIDATION_CODES.metadataInvalid, "metadata", "must be a plain object");
+      addIssue(
+      MAJIK_SKU_VALIDATION_CODES.metadataInvalid,
+      "metadata",
+      "must be a plain object"
+    );
     } else {
       if (!isNonEmptyString(metadata.category)) {
-        addIssue(MAJIK_SKU_VALIDATION_CODES.categoryRequired, "metadata.category", "must be a non-empty string");
+        addIssue(
+      MAJIK_SKU_VALIDATION_CODES.categoryRequired,
+      "metadata.category",
+      "must be a non-empty string"
+    );
       }
       if (!isNonEmptyString(metadata.type)) {
-        addIssue(MAJIK_SKU_VALIDATION_CODES.typeRequired, "metadata.type", "must be a non-empty string");
+        addIssue(
+      MAJIK_SKU_VALIDATION_CODES.typeRequired,
+      "metadata.type",
+      "must be a non-empty string"
+    );
       }
       if (metadata.sku !== undefined && !isNonEmptyString(metadata.sku)) {
-        addIssue(MAJIK_SKU_VALIDATION_CODES.skuInvalid, "metadata.sku", "must be a non-empty string when provided");
+        addIssue(
+      MAJIK_SKU_VALIDATION_CODES.skuInvalid,
+      "metadata.sku",
+      "must be a non-empty string when provided"
+    );
       }
 
       if (!isPlainRecord(metadata.description)) {
-        addIssue(MAJIK_SKU_VALIDATION_CODES.descriptionInvalid, "metadata.description", "must be a plain object");
+        addIssue(
+      MAJIK_SKU_VALIDATION_CODES.descriptionInvalid,
+      "metadata.description",
+      "must be a plain object"
+    );
       } else {
         if (!isNonEmptyString(metadata.description.text)) {
-          addIssue(MAJIK_SKU_VALIDATION_CODES.descriptionTextRequired, "metadata.description.text", "must be a non-empty string");
+          addIssue(
+      MAJIK_SKU_VALIDATION_CODES.descriptionTextRequired,
+      "metadata.description.text",
+      "must be a non-empty string"
+    );
         }
         if (metadata.description.html !== undefined && !isNonEmptyString(metadata.description.html)) {
-          addIssue(MAJIK_SKU_VALIDATION_CODES.descriptionHtmlInvalid, "metadata.description.html", "must be a non-empty string when provided");
+          addIssue(
+      MAJIK_SKU_VALIDATION_CODES.descriptionHtmlInvalid,
+      "metadata.description.html",
+      "must be a non-empty string when provided"
+    );
         }
         if (metadata.description.seo !== undefined && !isNonEmptyString(metadata.description.seo)) {
-          addIssue(MAJIK_SKU_VALIDATION_CODES.descriptionSeoInvalid, "metadata.description.seo", "must be a non-empty string when provided");
+          addIssue(
+      MAJIK_SKU_VALIDATION_CODES.descriptionSeoInvalid,
+      "metadata.description.seo",
+      "must be a non-empty string when provided"
+    );
         }
       }
 
       if (metadata.photos !== undefined) {
         if (!Array.isArray(metadata.photos)) {
-          addIssue(MAJIK_SKU_VALIDATION_CODES.photosInvalid, "metadata.photos", "must be an array when provided");
+          addIssue(
+      MAJIK_SKU_VALIDATION_CODES.photosInvalid,
+      "metadata.photos",
+      "must be an array when provided"
+    );
         } else {
           const photos: readonly unknown[] = metadata.photos;
           for (let index = 0; index < photos.length; index += 1) {
@@ -316,24 +377,48 @@ export abstract class MajikSKU<
 
     const settings: unknown = this.settings;
     if (!isPlainRecord(settings)) {
-      addIssue(MAJIK_SKU_VALIDATION_CODES.settingsInvalid, "settings", "must be a plain object");
+      addIssue(
+      MAJIK_SKU_VALIDATION_CODES.settingsInvalid,
+      "settings",
+      "must be a plain object"
+    );
     } else {
       if (!isNonEmptyString(settings.status)) {
-        addIssue(MAJIK_SKU_VALIDATION_CODES.statusRequired, "settings.status", "must be a non-empty string");
+        addIssue(
+      MAJIK_SKU_VALIDATION_CODES.statusRequired,
+      "settings.status",
+      "must be a non-empty string"
+    );
       }
       if (!isNonEmptyString(settings.visibility)) {
-        addIssue(MAJIK_SKU_VALIDATION_CODES.visibilityRequired, "settings.visibility", "must be a non-empty string");
+        addIssue(
+      MAJIK_SKU_VALIDATION_CODES.visibilityRequired,
+      "settings.visibility",
+      "must be a non-empty string"
+    );
       }
 
       if (settings.system !== undefined) {
         if (!isPlainRecord(settings.system)) {
-          addIssue(MAJIK_SKU_VALIDATION_CODES.systemSettingsInvalid, "settings.system", "must be a plain object when provided");
+          addIssue(
+      MAJIK_SKU_VALIDATION_CODES.systemSettingsInvalid,
+      "settings.system",
+      "must be a plain object when provided"
+    );
         } else {
           if (typeof settings.system.isRestricted !== "boolean") {
-            addIssue(MAJIK_SKU_VALIDATION_CODES.restrictedFlagInvalid, "settings.system.isRestricted", "must be a boolean");
+            addIssue(
+      MAJIK_SKU_VALIDATION_CODES.restrictedFlagInvalid,
+      "settings.system.isRestricted",
+      "must be a boolean"
+    );
           }
           if (settings.system.restrictedUntil !== undefined && !isValidISODateString(settings.system.restrictedUntil)) {
-            addIssue(MAJIK_SKU_VALIDATION_CODES.restrictedUntilInvalid, "settings.system.restrictedUntil", "must be a canonical ISO-8601 UTC timestamp");
+            addIssue(
+      MAJIK_SKU_VALIDATION_CODES.restrictedUntilInvalid,
+      "settings.system.restrictedUntil",
+      "must be a canonical ISO-8601 UTC timestamp"
+    );
           }
         }
       }
