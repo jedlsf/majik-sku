@@ -36,6 +36,10 @@ This roadmap separates the reusable domain foundation from optional capabilities
 - Define duplicate-key, lookup, removal, insertion-order, and snapshot semantics.
 - Keep capability ownership, state, validation, lifecycle, and serialization in concrete domains.
 
+**Core consistency fix in PR #6:**
+- Make setPhotos() reject sparse/non-string entries consistently with constructor validation.
+- Preserve the existing photo array when setter validation fails.
+
 **Still open before Phase 1 can close:**
 - Verify the new capability registry runtime and compile-time tests locally.
 - Confirm emitted declarations expose no any.
