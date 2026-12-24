@@ -2,7 +2,7 @@
 
 > A reusable, strongly typed SKU-domain foundation for the Majik ecosystem.
 
-**Status:** Foundation scaffold  
+**Status:** Phase 0 merged; Phase 1 core hardening in progress  
 **Package:** @thezelijah/majik-sku  
 **Repository:** https://github.com/jedlsf/majik-sku
 
@@ -30,6 +30,12 @@ These are capability domains and integration targets, not promises that the abst
 8. **Domain-owned IDs:** base accepts IDs and makes no prefix/allocation assumptions.
 9. **Breaking changes before 1.0 are acceptable.**
 10. **Test runtime and type behavior:** Vitest for behavior, TypeScript for generic contracts.
+
+## Money standard
+
+All monetary fields, prices, rates, costs, balances, and monetary calculations use MajikMoney from @thezelijah/majik-money. Do not create a parallel money class or represent monetary amounts as JavaScript numbers or raw strings. Non-monetary quantities, ratios, and percentages may retain appropriate numeric types.
+
+The abstract MajikSKU root remains money-neutral: it does not require every SKU to have a price, balance, or other monetary field. Pricing, cost, finance, cashflow, and runway capabilities use MajikMoney when they are introduced.
 
 ## Architecture
 
@@ -129,7 +135,7 @@ Concrete classes extend MajikSKU<ProductMetadata, ProductSettings, ProductId>. P
 
 - ESM-first with explicit public exports.
 - TypeScript strict mode, noImplicitAny, noUncheckedIndexedAccess, exactOptionalPropertyTypes.
-- No runtime dependencies unless justified by a core requirement.
+- Avoid new runtime dependencies without a demonstrated need; the package already includes @thezelijah/majik-money as its sole money abstraction.
 - Shared pure helpers under src/core/utils.
 - Cohesive modules and explicit barrels.
 - Vitest runtime tests and compile-time type fixtures.

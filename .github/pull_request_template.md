@@ -19,7 +19,7 @@ Describe the purpose and scope of this change.
 - [ ] Generic metadata/settings preserve subclass-specific types.
 - [ ] No explicit or inferred any was introduced.
 - [ ] Domain-specific behavior has not leaked into the abstract root.
-- [ ] Serialization and validation preserve domain-specific contracts.
+- [ ] Serialization and validation preserve domain-specific contracts.\n- [ ] Money-bearing fields use MajikMoney from @thezelijah/majik-money; no custom money type or numeric monetary amount was added.
 
 ## Verification
 

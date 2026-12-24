@@ -4,7 +4,7 @@
 
 MajikSKU provides a shared abstract root for catalogued entities such as products, services, and subscriptions. It standardizes identity, common metadata, settings, lifecycle operations, validation, and shared serialization—without forcing every SKU to inherit inventory, billing, finance, or ticketing behavior.
 
-> **Development status:** Initial foundation scaffold. The API is pre-1.0 and may introduce breaking changes.
+> **Development status:** Phase 0 foundation merged; Phase 1 core hardening is in progress. The API is pre-1.0 and may introduce breaking changes.
 
 ## Why MajikSKU?
 
@@ -83,6 +83,12 @@ All core implementation lives under src/core. Consumers import through public fa
 
 Shared helpers live under src/core/utils. Internal paths are not public API.
 
+## Money handling
+
+Use MajikMoney from @thezelijah/majik-money for every monetary value and calculation across pricing, cost, finance, cashflow, and runway capabilities. Do not introduce custom money types, floating-point monetary amounts, or raw numeric/string money fields. Numeric quantities, ratios, and percentages are not monetary values and may use appropriate primitive types.
+
+MajikSKU itself remains money-neutral: a catalog identity does not imply that every SKU has a price or balance. The MajikMoney package is already installed as a package dependency for downstream money-aware capabilities.
+
 ## Development
 
 **Requirements:** Node.js >=22.12.0 and npm.
@@ -108,14 +114,14 @@ Vitest unit tests live in tests/unit. Compile-time generic assertions live in te
 - [Checklist](./CHECKLIST.md)
 - [Roadmap](./ROADMAP.md)
 - [Design specification](./docs/superpowers/specs/2026-12-24-majik-sku-design.md)
-- [Implementation plan](./docs/superpowers/plans/2026-12-24-majik-sku-foundation.md)
+- [Initial foundation plan](./docs/superpowers/plans/2026-12-24-majik-sku-foundation.md)\n- [Core hardening plan](./docs/superpowers/plans/2026-12-24-majik-sku-core-hardening.md)
 
 ## Engineering principles
 
 - Strong types; no explicit or inferred any.
 - Generic, extensible metadata and settings.
 - DRY utilities without forcing unrelated domain behavior together.
-- No runtime dependency on MajikMoney or other Majik SDKs.
+- All money-bearing fields and calculations use @thezelijah/majik-money; the abstract identity root remains money-neutral.
 - Vitest and compile-time type-contract checks.
 - Breaking changes are acceptable before 1.0.
 - No CI workflow is included in this initialization scope.

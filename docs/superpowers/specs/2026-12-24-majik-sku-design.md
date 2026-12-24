@@ -20,7 +20,7 @@ MajikSKU represents common catalog identity and metadata. It is not a monolithic
 - Keep all core implementation under src/core.
 - Expose public entry points through src/index.ts and src/majik-sku.ts.
 - Support Vitest unit tests and compile-time type tests.
-- Keep the core independent of MajikMoney and domain-specific SDKs.
+- Keep the abstract identity root money-neutral; use MajikMoney from @thezelijah/majik-money for every money-bearing capability and field.
 - Permit breaking changes while pre-1.0.
 
 ## Non-goals
@@ -79,6 +79,12 @@ The base receives an ID; it does not mint one. Concrete domains retain their own
 
 toBaseJSON() returns only the common serialized shape. A subclass adds domain-specific top-level fields and applies its own serialization rules. The base does not transform money or other external values.
 
+## Money policy
+
+All monetary values, prices, rates, costs, balances, and money calculations use MajikMoney from @thezelijah/majik-money. Do not introduce custom money abstractions, raw numeric monetary fields, floating-point amounts, or raw string amounts. Non-monetary counts, ratios, and percentages remain ordinary domain values.
+
+The abstract MajikSKU root remains money-neutral and must not impose a price or balance on every SKU. Pricing, costs, finance, cashflow, and runway capabilities use MajikMoney directly when implemented.
+
 ## Capability policy
 
 Pricing, inventory, finance, cost, cashflow, capacity, ticketing, tracking, and workflow functionality remain independently composable. They are not added to the abstract root merely because one or more consumers need them.
@@ -102,7 +108,7 @@ All runtime core code, contracts, and core helpers belong under src/core. src/ma
 
 ## Initial dependency policy
 
-The package is ESM-first, has no runtime dependencies, and uses TypeScript and Vitest as development dependencies. The scaffold targets Node.js >=22.12.0, TypeScript ^7.1.2, and Vitest ^5.1.2. Compatibility must be re-evaluated before release.
+The package is ESM-first and uses TypeScript and Vitest as development dependencies. It already includes @thezelijah/majik-money as its money abstraction dependency; the base identity class does not require monetary fields or import it. The scaffold targets Node.js >=22.12.0, TypeScript ^7.1.2, and Vitest ^5.1.2. Compatibility must be re-evaluated before release.
 
 ## Approved folder structure
 
@@ -131,7 +137,7 @@ Tests live in tests/unit and tests/types. Future capability implementations may 
 2. Common setters preserve the concrete subclass return type (this).
 3. Shared fields remain typed and subclass metadata is not erased.
 4. toBaseJSON() emits the shared discriminated JSON shape.
-5. The base does not generate IDs or depend on MajikMoney.
+5. The base does not generate IDs or define monetary fields or calculations.
 6. Core implementation lives under src/core.
 7. Root facades expose supported public APIs.
 8. Unit and type tests cover behavior and generic preservation.

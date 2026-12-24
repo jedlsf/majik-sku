@@ -7,6 +7,7 @@ import type {
 import {
   assertNonEmptyString,
   isNonEmptyString,
+  isPlainRecord,
   isValidISODateString,
   slugify
 } from "./utils/index.js";
@@ -37,28 +38,23 @@ export abstract class MajikSKU<
   settings: TSettings;
 
   protected constructor(init: MajikSKUInit<TMetadata, TSettings, TId>) {
-    this.id = assertNonEmptyString(init.id, "id") as TId;
-    this.name = assertNonEmptyString(init.name, "name");
-    this.slug = isNonEmptyString(init.slug) ? init.slug.trim() : slugify(this.name);
+    this.id = (isNonEmptyString(init.id) ? init.id.trim() : init.id) as TId;
+    this.name = isNonEmptyString(init.name) ? init.name.trim() : init.name;
+    this.slug = isNonEmptyString(init.slug)
+      ? init.slug.trim()
+      : isNonEmptyString(this.name)
+        ? slugify(this.name)
+        : "";
 
     this.timestamp = init.timestamp ?? new Date().toISOString();
     this.last_update = init.last_update ?? this.timestamp;
-
-    if (!isValidISODateString(this.timestamp)) {
-      throw new TypeError("timestamp must be a canonical ISO-8601 UTC timestamp.");
-    }
-    if (!isValidISODateString(this.last_update)) {
-      throw new TypeError("last_update must be a canonical ISO-8601 UTC timestamp.");
-    }
-
     this.metadata = init.metadata;
     this.settings = init.settings;
 
-    assertNonEmptyString(this.metadata.category, "metadata.category");
-    assertNonEmptyString(this.metadata.type, "metadata.type");
-    assertNonEmptyString(this.metadata.description.text, "metadata.description.text");
-    assertNonEmptyString(this.settings.status, "settings.status");
-    assertNonEmptyString(this.settings.visibility, "settings.visibility");
+    const issues = this.collectBaseValidationIssues();
+    if (issues.length > 0) {
+      throw new MajikSKUValidationError(issues);
+    }
   }
 
   get category(): string {
@@ -182,7 +178,7 @@ export abstract class MajikSKU<
   }
 
   setRestrictedUntil(restrictedUntil?: string): this {
-    if (restrictedUntil === undefined || restrictedUntil.trim().length === 0) {
+    if (!isNonEmptyString(restrictedUntil)) {
       if (this.settings.system) {
         delete this.settings.system.restrictedUntil;
       }
@@ -202,32 +198,7 @@ export abstract class MajikSKU<
 
   /** Validate the common SKU contract; subclasses add their own invariants. */
   validateBase(throwError = false): boolean {
-    const issues: MajikSKUValidationIssue[] = [];
-
-    if (!isNonEmptyString(this.id)) {
-      issues.push({ field: "id", message: "must be a non-empty string" });
-    }
-    if (!isNonEmptyString(this.name)) {
-      issues.push({ field: "name", message: "must be a non-empty string" });
-    }
-    if (!isNonEmptyString(this.slug)) {
-      issues.push({ field: "slug", message: "must be a non-empty string" });
-    }
-    if (!isNonEmptyString(this.metadata.category)) {
-      issues.push({ field: "metadata.category", message: "must be a non-empty string" });
-    }
-    if (!isNonEmptyString(this.metadata.type)) {
-      issues.push({ field: "metadata.type", message: "must be a non-empty string" });
-    }
-    if (!isNonEmptyString(this.metadata.description.text)) {
-      issues.push({ field: "metadata.description.text", message: "must be a non-empty string" });
-    }
-    if (!isValidISODateString(this.timestamp)) {
-      issues.push({ field: "timestamp", message: "must be a canonical ISO-8601 UTC timestamp" });
-    }
-    if (!isValidISODateString(this.last_update)) {
-      issues.push({ field: "last_update", message: "must be a canonical ISO-8601 UTC timestamp" });
-    }
+    const issues = this.collectBaseValidationIssues();
 
     if (issues.length > 0 && throwError) {
       throw new MajikSKUValidationError(issues);
@@ -256,6 +227,108 @@ export abstract class MajikSKU<
       metadata: this.metadata,
       settings: this.settings
     };
+  }
+
+  /**
+   * Collect the common runtime invariants without dispatching to subclass
+   * overrides. This is safe to use during base construction.
+   */
+  private collectBaseValidationIssues(): MajikSKUValidationIssue[] {
+    const issues: MajikSKUValidationIssue[] = [];
+    const addIssue = (field: string, message: string): void => {
+      issues.push({ field, message });
+    };
+
+    if (!isNonEmptyString(this.id)) addIssue("id", "must be a non-empty string");
+    if (!isNonEmptyString(this.name)) addIssue("name", "must be a non-empty string");
+    if (!isNonEmptyString(this.slug)) addIssue("slug", "must be a non-empty string");
+    if (!isValidISODateString(this.timestamp)) {
+      addIssue("timestamp", "must be a canonical ISO-8601 UTC timestamp");
+    }
+    if (!isValidISODateString(this.last_update)) {
+      addIssue("last_update", "must be a canonical ISO-8601 UTC timestamp");
+    }
+
+    const metadata: unknown = this.metadata;
+    if (!isPlainRecord(metadata)) {
+      addIssue("metadata", "must be a plain object");
+    } else {
+      if (!isNonEmptyString(metadata.category)) {
+        addIssue("metadata.category", "must be a non-empty string");
+      }
+      if (!isNonEmptyString(metadata.type)) {
+        addIssue("metadata.type", "must be a non-empty string");
+      }
+      if (metadata.sku !== undefined && !isNonEmptyString(metadata.sku)) {
+        addIssue("metadata.sku", "must be a non-empty string when provided");
+      }
+
+      if (!isPlainRecord(metadata.description)) {
+        addIssue("metadata.description", "must be a plain object");
+      } else {
+        if (!isNonEmptyString(metadata.description.text)) {
+          addIssue("metadata.description.text", "must be a non-empty string");
+        }
+        if (
+          metadata.description.html !== undefined &&
+          !isNonEmptyString(metadata.description.html)
+        ) {
+          addIssue("metadata.description.html", "must be a non-empty string when provided");
+        }
+        if (
+          metadata.description.seo !== undefined &&
+          !isNonEmptyString(metadata.description.seo)
+        ) {
+          addIssue("metadata.description.seo", "must be a non-empty string when provided");
+        }
+      }
+
+      if (metadata.photos !== undefined) {
+        if (!Array.isArray(metadata.photos)) {
+          addIssue("metadata.photos", "must be an array when provided");
+        } else {
+          const photos: readonly unknown[] = metadata.photos;
+          for (let index = 0; index < photos.length; index += 1) {
+            if (!isNonEmptyString(photos[index])) {
+              addIssue("metadata.photos[" + index + "]", "must be a non-empty string");
+            }
+          }
+        }
+      }
+    }
+
+    const settings: unknown = this.settings;
+    if (!isPlainRecord(settings)) {
+      addIssue("settings", "must be a plain object");
+    } else {
+      if (!isNonEmptyString(settings.status)) {
+        addIssue("settings.status", "must be a non-empty string");
+      }
+      if (!isNonEmptyString(settings.visibility)) {
+        addIssue("settings.visibility", "must be a non-empty string");
+      }
+
+      if (settings.system !== undefined) {
+        if (!isPlainRecord(settings.system)) {
+          addIssue("settings.system", "must be a plain object when provided");
+        } else {
+          if (typeof settings.system.isRestricted !== "boolean") {
+            addIssue("settings.system.isRestricted", "must be a boolean");
+          }
+          if (
+            settings.system.restrictedUntil !== undefined &&
+            !isValidISODateString(settings.system.restrictedUntil)
+          ) {
+            addIssue(
+              "settings.system.restrictedUntil",
+              "must be a canonical ISO-8601 UTC timestamp"
+            );
+          }
+        }
+      }
+    }
+
+    return issues;
   }
 
   protected updateTimestamp(): void {
