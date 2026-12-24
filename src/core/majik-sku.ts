@@ -343,7 +343,10 @@ export abstract class MajikSKU<
 
     const nextName = hasName ? assertNonEmptyString(nameValue, "name") : this.name;
     const nextSlug = hasSlug
-      ? assertNonEmptyString(slugValue, "slug")
+      ? assertNonEmptyString(
+          typeof slugValue === "string" ? slugValue : "",
+          "slug"
+        )
       : hasName
         ? slugify(nextName)
         : this.slug;
@@ -411,7 +414,7 @@ export abstract class MajikSKU<
         ...(restrictedUntil === undefined ? {} : { restrictedUntil })
       },
       "settings.system"
-    ) as MajikSKUSystemSettings;
+    ) as unknown as MajikSKUSystemSettings;
     if (restrictedUntil === undefined) {
       delete nextSystem.restrictedUntil;
     }
@@ -434,7 +437,7 @@ export abstract class MajikSKU<
       currentSystem === undefined ? {} : currentSystem,
       { isRestricted: false },
       "settings.system"
-    ) as MajikSKUSystemSettings;
+    ) as unknown as MajikSKUSystemSettings;
     delete nextSystem.restrictedUntil;
 
     return this.update({
