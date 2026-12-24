@@ -576,7 +576,6 @@ export abstract class MajikSKU<
    * Collect the common runtime invariants without dispatching to subclass
    * overrides. This is safe to use during base construction.
    */
-  /** Collect base invariants without dispatching to subclass overrides. */
   private collectBaseValidationResult(): MajikSKUValidationResult {
     const issues: MajikSKUValidationIssue[] = [];
     const addIssue = (
