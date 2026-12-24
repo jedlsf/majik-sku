@@ -91,7 +91,7 @@ describe("MajikSKU", () => {
     expect(sku.metadata.description.text).toBe("Changed directly");
     expect(sku.settings.allowBackorder).toBe(true);
     expect(sku.last_update).toBe(previousUpdate);
-    expect(sku.validateSelf()).toBe(true);
+    expect(sku.validateSelf().valid).toBe(true);
   });
 
   it("updates shared metadata through chainable setters", () => {
@@ -187,7 +187,7 @@ describe("MajikSKU", () => {
   it("validates and serializes the shared base shape", () => {
     const sku = createSKU();
 
-    expect(sku.validateBase()).toBe(true);
+    expect(sku.validateBase().valid).toBe(true);
     expect(sku.toBaseJSON()).toMatchObject({
       __type: "ExampleSKU",
       __object: "json",
@@ -202,17 +202,23 @@ describe("MajikSKU", () => {
     const sku = createSKU();
     Object.assign(sku.settings, { status: "", visibility: "" });
 
-    expect(sku.validateBase()).toBe(false);
-    expect(() => sku.validateBase(true)).toThrow("settings.status");
-    expect(() => sku.validateBase(true)).toThrow("settings.visibility");
+    const result = sku.validateBase();
+
+    expect(result.valid).toBe(false);
+    expect(result.issues.map((issue) => issue.field)).toEqual([
+      "settings.status",
+      "settings.visibility"
+    ]);
+    expect(() => sku.assertValid()).toThrow("settings.status");
+    expect(() => sku.assertValid()).toThrow("settings.visibility");
   });
 
   it("reports validation failures in mutable metadata", () => {
     const sku = createSKU();
     sku.metadata.description.text = " ";
 
-    expect(sku.validateBase()).toBe(false);
-    expect(() => sku.validateBase(true)).toThrow("metadata.description.text");
+    expect(sku.validateBase().valid).toBe(false);
+    expect(() => sku.assertValid()).toThrow("metadata.description.text");
   });
 
   it("updates last_update when common state changes", () => {

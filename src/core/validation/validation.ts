@@ -1,14 +1,69 @@
+export const MAJIK_SKU_VALIDATION_CODES = Object.freeze({
+  idRequired: "majik-sku.id.required",
+  nameRequired: "majik-sku.name.required",
+  slugRequired: "majik-sku.slug.required",
+  timestampInvalid: "majik-sku.timestamp.invalid",
+  lastUpdateInvalid: "majik-sku.last_update.invalid",
+  metadataInvalid: "majik-sku.metadata.invalid",
+  categoryRequired: "majik-sku.metadata.category.required",
+  typeRequired: "majik-sku.metadata.type.required",
+  skuInvalid: "majik-sku.metadata.sku.invalid",
+  descriptionInvalid: "majik-sku.metadata.description.invalid",
+  descriptionTextRequired: "majik-sku.metadata.description.text.required",
+  descriptionHtmlInvalid: "majik-sku.metadata.description.html.invalid",
+  descriptionSeoInvalid: "majik-sku.metadata.description.seo.invalid",
+  photosInvalid: "majik-sku.metadata.photos.invalid",
+  photoInvalid: "majik-sku.metadata.photos.item.invalid",
+  settingsInvalid: "majik-sku.settings.invalid",
+  statusRequired: "majik-sku.settings.status.required",
+  visibilityRequired: "majik-sku.settings.visibility.required",
+  systemSettingsInvalid: "majik-sku.settings.system.invalid",
+  restrictedFlagInvalid: "majik-sku.settings.system.isRestricted.invalid",
+  restrictedUntilInvalid: "majik-sku.settings.system.restrictedUntil.invalid"
+} as const);
+
+export type MajikSKUValidationCode =
+  (typeof MAJIK_SKU_VALIDATION_CODES)[keyof typeof MAJIK_SKU_VALIDATION_CODES];
+
 export interface MajikSKUValidationIssue {
+  readonly code: string;
   readonly field: string;
   readonly message: string;
 }
 
-export class MajikSKUValidationError extends Error {
+/** Immutable snapshot of validation issues in their original evaluation order. */
+export class MajikSKUValidationResult {
+  readonly valid: boolean;
   readonly issues: readonly MajikSKUValidationIssue[];
 
-  constructor(issues: readonly MajikSKUValidationIssue[]) {
-    super(issues.map((issue) => issue.field + ": " + issue.message).join("; "));
+  constructor(issues: readonly MajikSKUValidationIssue[] = []) {
+    this.issues = Object.freeze(
+      issues.map((issue) => Object.freeze({ ...issue }))
+    );
+    this.valid = this.issues.length === 0;
+    Object.freeze(this);
+  }
+
+  /** Combine results in argument order without changing any source result. */
+  static combine(...results: MajikSKUValidationResult[]): MajikSKUValidationResult {
+    return new MajikSKUValidationResult(
+      results.flatMap((result) => result.issues)
+    );
+  }
+}
+
+export class MajikSKUValidationError extends Error {
+  readonly result: MajikSKUValidationResult;
+  readonly issues: readonly MajikSKUValidationIssue[];
+
+  constructor(result: MajikSKUValidationResult) {
+    super(
+      result.issues
+        .map((issue) => issue.field + ": " + issue.message)
+        .join("; ")
+    );
     this.name = "MajikSKUValidationError";
-    this.issues = [...issues];
+    this.result = result;
+    this.issues = result.issues;
   }
 }

@@ -29,7 +29,7 @@ Items are checked only after implementation and verification are complete.
 - [x] Add branded ID helper.
 - [x] Review mutable versus readonly metadata for stable API.
 - [ ] Define capability composition/registration semantics.
-- [ ] Finalize validation error codes.
+- [ ] Verify stable, namespaced validation error codes with the new validation tests.
 - [x] Define the versioned shared base serialization contract (baseSchemaVersion 1).
 
 ## Core behavior
@@ -38,6 +38,9 @@ Items are checked only after implementation and verification are complete.
 - [x] Implement common getters and metadata setters.
 - [x] Implement settings and restriction setters.
 - [x] Implement base validation and JSON projection.
+- [ ] Verify immutable structured results from base and subclass validation entry points.
+- [ ] Verify explicit assertValid() and structured MajikSKUValidationError results.
+- [ ] Verify base construction remains free of subclass validation dispatch.
 - [x] Add full validation and optional metadata edge-case tests.
 - [ ] Add subclass serialization round-trip tests (concrete parsers and domain schemas are still future work).
 - [x] Add versioned base projection and readonly/reference-sharing tests.
@@ -50,9 +53,11 @@ Items are checked only after implementation and verification are complete.
 - [x] Enable noUncheckedIndexedAccess and exactOptionalPropertyTypes.
 - [x] Add generic preservation type fixture.
 - [x] Add base-class unit tests.
+- [ ] Run structured validation result, error, and subclass aggregation tests.
 - [x] Add slug utility tests.
 - [x] Add date and plain-record guard tests.
 - [ ] Verify no public declaration contains any.
+- [ ] Verify public validation declarations and stable code literals.
 - [ ] Run npm run typecheck.
 - [ ] Run npm test.
 - [ ] Run npm run build.
