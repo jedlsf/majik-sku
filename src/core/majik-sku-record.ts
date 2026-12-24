@@ -18,7 +18,7 @@ export class MajikSKURecord<
   TSettings extends MajikSKUSettings = MajikSKUSettings,
   TId extends string = string
 > extends MajikSKU<TMetadata, TSettings, TId> {
-  override readonly __type = "MajikSKU" as const;
+  override readonly __type: string = "MajikSKU";
 
   constructor(init: MajikSKUInit<TMetadata, TSettings, TId>) {
     super(init);
