@@ -170,10 +170,23 @@ describe("MajikSKU", () => {
 
   it("copies photos and rejects empty photo entries", () => {
     const sku = createSKU();
-    sku.setPhotos(["https://example.com/front.png"]);
+    const sourcePhotos = ["https://example.com/front.png"];
+    sku.setPhotos(sourcePhotos);
+    sourcePhotos[0] = "https://example.com/changed.png";
 
     expect(sku.metadata.photos).toEqual(["https://example.com/front.png"]);
     expect(() => sku.setPhotos([" "])).toThrow("photos[0]");
+  });
+
+  it("rejects sparse photo arrays through the setter without replacing existing photos", () => {
+    const sku = createSKU();
+    const previousPhotos = sku.metadata.photos;
+    const sparsePhotos = new Array<string>(2);
+    sparsePhotos[0] = "https://example.com/front.png";
+
+    expect(() => sku.setPhotos(sparsePhotos)).toThrow("photos[1]");
+    expect(sku.metadata.photos).toBe(previousPhotos);
+    expect(sku.validateBase().valid).toBe(true);
   });
 
   it("updates restrictions without losing subclass settings", () => {

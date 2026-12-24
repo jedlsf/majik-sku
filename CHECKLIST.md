@@ -47,6 +47,7 @@ Items are checked only after implementation and verification are complete.
 - [x] Implement common getters and metadata setters.
 - [x] Implement settings and restriction setters.
 - [x] Implement base validation and JSON projection.
+- [ ] Verify setPhotos() rejects sparse arrays and preserves existing state after invalid input.
 - [ ] Verify immutable structured results from base and subclass validation entry points.
 - [ ] Verify explicit assertValid() and structured MajikSKUValidationError results.
 - [ ] Verify base construction remains free of subclass validation dispatch.

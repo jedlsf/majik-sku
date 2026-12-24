@@ -159,9 +159,17 @@ export abstract class MajikSKU<
     if (!Array.isArray(photos)) {
       throw new TypeError("photos must be an array of strings.");
     }
-    this.metadata.photos = photos.map((photo, index) =>
-      assertNonEmptyString(photo, "photos[" + index + "]")
-    );
+    const normalizedPhotos: string[] = [];
+    for (let index = 0; index < photos.length; index += 1) {
+      const photo: unknown = photos[index];
+      normalizedPhotos.push(
+        assertNonEmptyString(
+          typeof photo === "string" ? photo : "",
+          "photos[" + index + "]"
+        )
+      );
+    }
+    this.metadata.photos = normalizedPhotos;
     this.updateTimestamp();
     return this;
   }
