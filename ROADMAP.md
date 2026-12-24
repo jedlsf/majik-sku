@@ -12,18 +12,15 @@ This roadmap separates the reusable domain foundation from optional capabilities
 - Add masterplan, checklist, README, design, implementation plan, and PR template.
 - No CI workflows.
 
-## Phase 1 — Core contract hardening (current PR)
+## Phase 1 — Core contract hardening
+
+**This PR covers the validation, utility, and generic typing portion of this phase.**
 
 - Validate required and optional base metadata/settings through one shared collector.
 - Validate optional SKU, description, photo, status, visibility, and system restriction fields.
-- Make date and record guards safe for unknown runtime inputs.
+- Make date and record guards safe for unknown runtime inputs, including revoked proxies and sparse photo arrays.
 - Prove branded ID and fluent subclass typing.
-- Establish MajikMoney as the sole monetary abstraction for any future money-aware capability.
-
-
-
-- Complete unit coverage for common mutations.
-- Complete date and object utility coverage.
+- Establish MajikMoney as the sole monetary abstraction for future money-aware capabilities.
 - Review mutability and readonly guarantees.
 - Define validation issue codes and serialization versioning.
 - Ensure declarations expose no any.
