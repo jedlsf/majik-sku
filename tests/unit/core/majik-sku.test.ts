@@ -12,6 +12,7 @@ type ExampleVisibility = "public" | "private";
 interface ExampleMetadata extends MajikSKUBaseMetadata<"physical" | "digital"> {
   attributes: Readonly<Record<string, string>>;
 }
+
 interface ExampleSettings extends MajikSKUSettings<ExampleStatus, ExampleVisibility> {
   allowBackorder: boolean;
 }
@@ -24,8 +25,8 @@ class ExampleSKU extends MajikSKU<ExampleMetadata, ExampleSettings, string> {
   }
 }
 
-function createSKU(): ExampleSKU {
-  return new ExampleSKU({
+function createInit(): MajikSKUInit<ExampleMetadata, ExampleSettings, string> {
+  return {
     id: "sku_example_001",
     name: "Example Product",
     metadata: {
@@ -33,6 +34,7 @@ function createSKU(): ExampleSKU {
       category: "Examples",
       type: "physical",
       description: { text: "A typed example SKU." },
+      photos: ["https://example.com/front.png"],
       attributes: { material: "steel" }
     },
     settings: {
@@ -42,7 +44,11 @@ function createSKU(): ExampleSKU {
     },
     timestamp: "2026-12-24T00:00:00.000Z",
     last_update: "2026-12-24T00:00:00.000Z"
-  });
+  };
+}
+
+function createSKU(): ExampleSKU {
+  return new ExampleSKU(createInit());
 }
 
 afterEach(() => {
@@ -50,11 +56,14 @@ afterEach(() => {
 });
 
 describe("MajikSKU", () => {
-  it("preserves subclass metadata and settings", () => {
+  it("preserves subclass metadata and settings in the base JSON projection", () => {
     const sku = createSKU();
-    expect(sku.metadata.attributes.material).toBe("steel");
-    expect(sku.settings.allowBackorder).toBe(false);
-    expect(sku.type).toBe("physical");
+    const json = sku.toBaseJSON();
+
+    expect(json.metadata.attributes.material).toBe("steel");
+    expect(json.settings.allowBackorder).toBe(false);
+    expect(json.type).toBe("physical");
+    expect(json.__object).toBe("json");
   });
 
   it("updates shared metadata through chainable setters", () => {
@@ -83,15 +92,51 @@ describe("MajikSKU", () => {
   it("removes optional SKU and SEO fields when cleared", () => {
     const sku = createSKU();
     sku.setSKU().setDescriptionSEO();
+
     expect(sku.sku).toBeUndefined();
     expect(sku.metadata).not.toHaveProperty("sku");
     expect(sku.metadata.description).not.toHaveProperty("seo");
     expect(sku.seo).toBe("A typed example SKU.");
   });
 
+  it("rejects an explicitly empty optional SKU during construction", () => {
+    const init = createInit();
+    init.metadata.sku = " ";
+
+    expect(() => new ExampleSKU(init)).toThrow("metadata.sku");
+  });
+
+  it("rejects empty optional HTML and SEO content during construction", () => {
+    const htmlInit = createInit();
+    htmlInit.metadata.description.html = " ";
+    expect(() => new ExampleSKU(htmlInit)).toThrow("metadata.description.html");
+
+    const seoInit = createInit();
+    seoInit.metadata.description.seo = "";
+    expect(() => new ExampleSKU(seoInit)).toThrow("metadata.description.seo");
+  });
+
+  it("rejects malformed photo entries during construction", () => {
+    const init = createInit();
+    init.metadata.photos = ["https://example.com/front.png", "  "];
+
+    expect(() => new ExampleSKU(init)).toThrow("metadata.photos[1]");
+  });
+
+  it("rejects malformed system restriction settings during construction", () => {
+    const init = createInit();
+    init.settings.system = {
+      isRestricted: false,
+      restrictedUntil: "tomorrow"
+    };
+
+    expect(() => new ExampleSKU(init)).toThrow("settings.system.restrictedUntil");
+  });
+
   it("copies photos and rejects empty photo entries", () => {
     const sku = createSKU();
     sku.setPhotos(["https://example.com/front.png"]);
+
     expect(sku.metadata.photos).toEqual(["https://example.com/front.png"]);
     expect(() => sku.setPhotos([" "])).toThrow("photos[0]");
   });
@@ -99,12 +144,14 @@ describe("MajikSKU", () => {
   it("updates restrictions without losing subclass settings", () => {
     const sku = createSKU();
     sku.setRestricted(true);
+
     expect(sku.isRestricted).toBe(true);
     expect(sku.settings.allowBackorder).toBe(false);
   });
 
   it("validates and serializes the shared base shape", () => {
     const sku = createSKU();
+
     expect(sku.validateBase()).toBe(true);
     expect(sku.toBaseJSON()).toMatchObject({
       __type: "ExampleSKU",
@@ -116,9 +163,19 @@ describe("MajikSKU", () => {
     });
   });
 
+  it("reports invalid mutable status and visibility", () => {
+    const sku = createSKU();
+    Object.assign(sku.settings, { status: "", visibility: "" });
+
+    expect(sku.validateBase()).toBe(false);
+    expect(() => sku.validateBase(true)).toThrow("settings.status");
+    expect(() => sku.validateBase(true)).toThrow("settings.visibility");
+  });
+
   it("reports validation failures in mutable metadata", () => {
     const sku = createSKU();
     sku.metadata.description.text = " ";
+
     expect(sku.validateBase()).toBe(false);
     expect(() => sku.validateBase(true)).toThrow("metadata.description.text");
   });
@@ -127,28 +184,17 @@ describe("MajikSKU", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-12-24T01:00:00.000Z"));
     const sku = createSKU();
+
     vi.setSystemTime(new Date("2026-12-24T02:00:00.000Z"));
     sku.setName("Changed Name");
+
     expect(sku.last_update).toBe("2026-12-24T02:00:00.000Z");
   });
 
   it("rejects non-canonical timestamps", () => {
-    const init: MajikSKUInit<ExampleMetadata, ExampleSettings, string> = {
-      id: "sku_invalid_date",
-      name: "Invalid Date",
-      metadata: {
-        category: "Examples",
-        type: "physical",
-        description: { text: "Invalid date fixture." },
-        attributes: {}
-      },
-      settings: {
-        status: "active",
-        visibility: "private",
-        allowBackorder: false
-      },
-      timestamp: "not-a-date"
-    };
-    expect(() => new ExampleSKU(init)).toThrow("timestamp must be a canonical");
+    const init = createInit();
+    init.timestamp = "not-a-date";
+
+    expect(() => new ExampleSKU(init)).toThrow("timestamp: must be a canonical");
   });
 });

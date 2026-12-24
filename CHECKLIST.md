@@ -13,7 +13,13 @@ Items are checked only after implementation and verification are complete.
 - [x] Add Vitest configuration and initial unit tests.
 - [ ] Run clean dependency install and generate lockfile.
 - [ ] Run npm run check locally.
-- [ ] Review and merge foundation scaffold PR.
+- [x] Review and merge foundation scaffold PR.
+
+## Money standard
+
+- [x] Use @thezelijah/majik-money as the sole money abstraction.
+- [x] Keep the abstract MajikSKU root free of mandatory price/balance fields.
+- [ ] Use MajikMoney in all future pricing, costs, finance, cashflow, and runway APIs.
 
 ## Contracts and types
 
@@ -31,7 +37,7 @@ Items are checked only after implementation and verification are complete.
 - [x] Implement common getters and metadata setters.
 - [x] Implement settings and restriction setters.
 - [x] Implement base validation and JSON projection.
-- [ ] Add full validation and optional metadata edge-case tests.
+- [x] Add full validation and optional metadata edge-case tests.
 - [ ] Add subclass serialization round-trip tests.
 - [ ] Decide mutation safety and readonly-view policy.
 - [ ] Add clock injection only if deterministic timestamp behavior requires it.
@@ -43,7 +49,7 @@ Items are checked only after implementation and verification are complete.
 - [x] Add generic preservation type fixture.
 - [x] Add base-class unit tests.
 - [x] Add slug utility tests.
-- [ ] Add date and plain-record guard tests.
+- [x] Add date and plain-record guard tests.
 - [ ] Verify no public declaration contains any.
 - [ ] Run npm run typecheck.
 - [ ] Run npm test.

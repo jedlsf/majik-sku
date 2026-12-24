@@ -1,34 +1,87 @@
 import type {
+  Brand,
   MajikSKU,
   MajikSKUBaseMetadata,
+  MajikSKUInit,
   MajikSKUSettings
 } from "../../src/index.js";
 
 type State = "draft" | "active";
 type Visibility = "public" | "private";
+type ProductId = Brand<string, "ProductId">;
+type SubscriptionId = Brand<string, "SubscriptionId">;
 
 interface ExtendedMetadata extends MajikSKUBaseMetadata<"product" | "service"> {
   region: "global" | "local";
   features: readonly string[];
 }
+
 interface ExtendedSettings extends MajikSKUSettings<State, Visibility> {
   approvalRequired: boolean;
 }
 
-declare const sku: MajikSKU<ExtendedMetadata, ExtendedSettings, "product-id">;
-const region: "global" | "local" = sku.metadata.region;
-const featureCount: number = sku.metadata.features.length;
-const type: "product" | "service" = sku.type;
-sku.setStatus("active");
-sku.setVisibility("public");
+class TypedProduct extends MajikSKU<ExtendedMetadata, ExtendedSettings, ProductId> {
+  override readonly __type = "TypedProduct";
+
+  constructor(id: ProductId) {
+    const metadata: ExtendedMetadata = {
+      sku: "TYPE-001",
+      category: "Typed",
+      type: "product",
+      description: { text: "Typed product." },
+      region: "global",
+      features: ["shipping", "tracking"]
+    };
+    const settings: ExtendedSettings = {
+      status: "active",
+      visibility: "private",
+      approvalRequired: true
+    };
+
+    const init: MajikSKUInit<ExtendedMetadata, ExtendedSettings, ProductId> = {
+      id,
+      name: "Typed Product",
+      metadata,
+      settings
+    };
+
+    super(init);
+  }
+}
+
+declare const productId: ProductId;
+declare const subscriptionId: SubscriptionId;
+declare const typedProduct: TypedProduct;
+
+const region: "global" | "local" = typedProduct.metadata.region;
+const featureCount: number = typedProduct.metadata.features.length;
+const status: State = typedProduct.settings.status;
+const id: ProductId = typedProduct.id;
+const chainedProduct: TypedProduct = typedProduct
+  .setName("Renamed")
+  .setSKU("TYPE-002")
+  .setStatus("draft")
+  .setVisibility("public");
+const serializedMetadata: ExtendedMetadata = typedProduct.toBaseJSON().metadata;
 
 // @ts-expect-error: status must come from the subclass's literal union.
-sku.setStatus("suspended");
+typedProduct.setStatus("suspended");
 
-// @ts-expect-error: ID must retain the subclass's literal identity.
-const invalidId: "subscription-id" = sku.id;
+// @ts-expect-error: visibility must come from the subclass's literal union.
+typedProduct.setVisibility("internal");
 
+// @ts-expect-error: branded identifiers are not interchangeable across domains.
+const invalidId: ProductId = subscriptionId;
+
+// @ts-expect-error: a plain string is not a branded product identifier.
+const invalidStringId: ProductId = "product-001";
+
+void productId;
 void region;
 void featureCount;
-void type;
+void status;
+void id;
+void chainedProduct;
+void serializedMetadata;
 void invalidId;
+void invalidStringId;

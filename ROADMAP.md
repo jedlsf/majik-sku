@@ -1,8 +1,8 @@
 # MajikSKU — Roadmap
 
-This roadmap separates the reusable domain foundation from optional capabilities and downstream migrations.
+This roadmap separates the reusable domain foundation from optional capabilities and downstream migrations. Phase 0 is merged; Phase 1 is the current work.
 
-## Phase 0 — Repository foundation (this PR)
+## Phase 0 — Repository foundation (merged)
 
 - Initialize package and public entry points.
 - Establish approved folder structure.
@@ -12,7 +12,15 @@ This roadmap separates the reusable domain foundation from optional capabilities
 - Add masterplan, checklist, README, design, implementation plan, and PR template.
 - No CI workflows.
 
-## Phase 1 — Core contract hardening
+## Phase 1 — Core contract hardening (current PR)
+
+- Validate required and optional base metadata/settings through one shared collector.
+- Validate optional SKU, description, photo, status, visibility, and system restriction fields.
+- Make date and record guards safe for unknown runtime inputs.
+- Prove branded ID and fluent subclass typing.
+- Establish MajikMoney as the sole monetary abstraction for any future money-aware capability.
+
+
 
 - Complete unit coverage for common mutations.
 - Complete date and object utility coverage.
