@@ -123,6 +123,13 @@ describe("MajikSKU", () => {
     expect(() => new ExampleSKU(init)).toThrow("metadata.photos[1]");
   });
 
+  it("rejects sparse photo arrays during construction", () => {
+    const init = createInit();
+    init.metadata.photos = new Array<string>(1);
+
+    expect(() => new ExampleSKU(init)).toThrow("metadata.photos[0]");
+  });
+
   it("rejects malformed system restriction settings during construction", () => {
     const init = createInit();
     init.settings.system = {
