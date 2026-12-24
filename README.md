@@ -1,8 +1,8 @@
 # MajikSKU
 
-**A strongly typed, extensible foundation for catalogued products, services, subscriptions, and other SKU-based records.**
+**A small, strongly typed foundation for building your own product, service, subscription, and catalog models.**
 
-MajikSKU provides the shared parts of a catalog record: identity, name, category, metadata, settings, lifecycle updates, validation, and a common JSON representation. It is deliberately domain-neutral. Inventory, pricing, billing, finance, capacity, and ticketing rules belong in the concrete domain model or in capabilities composed by that model.
+MajikSKU provides the shared structure behind a catalog record: identity, name, category, metadata, settings, lifecycle updates, validation, and a common JSON representation. It is deliberately domain-neutral. You define the product or service rules that matter to your application, including inventory, pricing, billing, capacity, or other domain behavior.
 
 > **Release status:** MajikSKU is currently pre-1.0. Public types and behavior may change between minor releases before 1.0.
 
@@ -111,12 +111,12 @@ import {
 } from "@thezelijah/majik-sku/capabilities";
 
 interface InventoryCapability
-  extends MajikSKUCapability<{ warehouseId: string }, "majik.product.inventory"> {
+  extends MajikSKUCapability<{ warehouseId: string }, "example.product.inventory"> {
   readonly availableUnits: number;
 }
 
 const inventory: InventoryCapability = {
-  key: "majik.product.inventory",
+  key: "example.product.inventory",
   config: { warehouseId: "warehouse-001" },
   availableUnits: 42
 };
@@ -124,18 +124,18 @@ const inventory: InventoryCapability = {
 const capabilities = new MajikSKUCapabilityRegistry<InventoryCapability>();
 capabilities.register(inventory);
 
-const registeredInventory = capabilities.get("majik.product.inventory");
+const registeredInventory = capabilities.get("example.product.inventory");
 ~~~
 
-A registry preserves insertion order and capability object references. It rejects duplicate keys and does not clone, freeze, validate, or serialize domain-specific capability state. A registry is optional; a fixed set of capabilities can be composed with ordinary class properties and interfaces.
+A registry preserves insertion order and the original capability object references. It rejects duplicate keys, requires an own data-property key, and applies bounded-data checks to an optional `config` value. It does not clone or freeze capabilities, or validate their domain-specific meaning. The registry is optional; a fixed set of capabilities can also be composed with ordinary class properties and interfaces.
 
 ## Design boundaries
 
 - The base model owns shared SKU identity and common catalog fields only.
 - Concrete SKU classes own domain rules, domain-specific state, and domain-specific serialization.
 - Updates to metadata and settings are shallow merges. Nested objects are replaced rather than recursively merged.
-- `toBaseJSON()` freezes the outer projection and exposes readonly TypeScript views. It does not deep-clone or deep-freeze metadata and settings.
-- Input and serialization paths enforce bounded data limits and inspect own data properties without invoking getters; see the [Security Policy](./SECURITY.md) for exact limits and compatibility details.
+- `toBaseJSON()` freezes only the outer projection; its metadata and settings values remain live references. The default `toJSON()` instead creates a bounded data projection. `serialize()` performs full SKU validation before producing JSON text.
+- Input and serialization paths enforce bounded data limits and inspect own data properties without invoking getters; see the [Security Policy](./SECURITY.md) for exact limits and compatibility details. A subclass override of `toJSON()` is trusted application code.
 - Use `MajikMoney` from `@thezelijah/majik-money` for monetary values and calculations in pricing, cost, finance, cashflow, and runway extensions. The shared SKU identity remains money-neutral.
 
 ## Documentation
@@ -167,18 +167,15 @@ This package is pre-1.0. Review the release notes and API reference when upgradi
 
 ---
 
-## Author
+## Author and maintenance
 
-Developed by **Josef Elijah Fabian (Zelijah)** | [Majikah Solutions OPC](https://majikah.solutions/about)
+Created and maintained independently by **Zelijah**.
 
-**Developer**: [Josef Elijah Fabian](https://github.com/jedlsf)
-**GitHub**: [https://github.com/Majikah](https://github.com/jedlsf)
-**Project Repository**: [https://github.com/jedlsf/majik-sku](https://github.com/jedlsf/majik-sku)
+- **GitHub**: [github.com/jedlsf](https://github.com/jedlsf)
+- **Project repository**: [github.com/jedlsf/majik-sku](https://github.com/jedlsf/majik-sku)
+- **Personal website**: [thezelijah.world](https://www.thezelijah.world)
 
----
+## Support
 
-## Contact
-
-- **Business Email**: [business@majikah.solutions](mailto:business@majikah.solutions)
-- **Official Website**: [https://www.thezelijah.world](https://www.thezelijah.world)
-- **Majikah Ecosystem**: [https://majikah.solutions](https://majikah.solutions)
+- For usage questions and ordinary bug reports, use [GitHub Issues](https://github.com/jedlsf/majik-sku/issues).
+- For security-sensitive reports, follow the [Security Policy](./SECURITY.md).

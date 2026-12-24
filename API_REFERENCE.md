@@ -100,10 +100,10 @@ Metadata and settings patches are shallow. For example, supplying a new `descrip
 | Method | Signature | Description |
 | --- | --- | --- |
 | `toBaseJSON` | `(): MajikSKUBaseJSON<TMetadata, TSettings, TId>` | Return the versioned common JSON envelope. |
-| `toJSON` | `(): MajikSKUBaseJSON<TMetadata, TSettings, TId>` | Return the base projection by default. Override in a subclass to include domain fields. |
-| `serialize` | `(space?: string \| number): string` | Serialize `toJSON()` using `JSON.stringify`. |
+| `toJSON` | `(): MajikSKUBaseJSON<TMetadata, TSettings, TId>` | Return a bounded own-data projection of the common fields by default. Override in a subclass to add domain fields. |
+| `serialize` | `(space?: string \| number): string` | Run full SKU validation, safely project the overridable `toJSON()` result, and return bounded JSON text. |
 
-`toBaseJSON()` returns a newly created, frozen outer object. Its `metadata` and `settings` values are the original live references, not deep copies. The TypeScript type marks those nested values readonly, but runtime nested objects are not frozen.
+`toBaseJSON()` returns a newly created, frozen outer object. Its `metadata` and `settings` values are the original live references, not deep copies. The TypeScript type marks those nested values readonly, but runtime nested objects are not frozen. The inherited `toJSON()` validates the common/base fields and creates a bounded projection using own enumerable data properties; it does not invoke nested getters or custom `toJSON()` hooks. `serialize()` calls full `assertValid()` (including subclass validation) before safely serializing the result of `toJSON()`. A subclass override of `toJSON()` is trusted code, although its returned data is still bounded by `serialize()`.
 
 ### `MajikSKURecord<TMetadata, TSettings, TId>`
 
@@ -239,6 +239,8 @@ Frozen object containing stable error codes:
 | `systemSettingsInvalid` | `majik-sku.settings.system.invalid` |
 | `restrictedFlagInvalid` | `majik-sku.settings.system.isRestricted.invalid` |
 | `restrictedUntilInvalid` | `majik-sku.settings.system.restrictedUntil.invalid` |
+| `limitExceeded` | `majik-sku.limit.exceeded` |
+| `dataInvalid` | `majik-sku.data.invalid` |
 
 ### `MajikSKUValidationCode`
 
@@ -276,7 +278,7 @@ Import these exports from `@thezelijah/majik-sku/capabilities` or the package ro
 
 Descriptor interface for an optional capability:
 
-- `key: TKey` — required, non-empty, trimmed, stable key. Use a namespaced key such as `majik.product.inventory`.
+- `key: TKey` — required, non-empty, trimmed, stable key of no more than 128 Unicode code points. Use a namespace that belongs to your own application, such as `example.product.inventory`.
 - `config?: TConfig` — optional configuration.
 
 A concrete capability can extend this interface with its own typed fields and methods.
@@ -299,7 +301,7 @@ Registry for capabilities owned by a concrete SKU domain.
 | `list` | `(): readonly TCapability[]` | Return a frozen insertion-ordered array of capability references. |
 | `clear` | `(): void` | Remove all registered capabilities. |
 
-The registry does not clone, freeze, serialize, or validate the capability objects themselves. The concrete SKU domain owns those concerns.
+Registration requires `key` to be an own data property and applies bounded-data checks to an optional `config` value (including accessor, cycle, depth, property-count, and payload-size checks). The registry retains the original capability object reference; it does not clone or freeze the object or validate the domain-specific meaning of its fields. The concrete SKU domain owns those concerns.
 
 ## Utility functions
 
@@ -310,7 +312,7 @@ These utilities are exported from the package root.
 | `assertNonEmptyString(value, fieldName)` | Trim and return a required string. Throws `TypeError` for an empty or whitespace-only value. |
 | `isNonEmptyString(value)` | Type guard that checks whether an unknown value is a non-empty string. |
 | `isPlainRecord(value)` | Type guard for plain objects; excludes arrays and class instances. |
-| `copyRecord(value)` | Return a shallow copy of a plain record while preserving its generic value type. |
+| `copyRecord(value)` | Return a shallow copy of a plain record's own enumerable data properties. Accessors and records with more than 512 own properties are rejected. |
 | `slugify(value)` | Create a URL-friendly slug while preserving Unicode letters and numbers. Throws when the value contains no letters or numbers. |
 | `isValidISODateString(value)` | Check that a string is an exact `Date#toISOString()`-style UTC timestamp. |
 
@@ -321,5 +323,6 @@ These utilities are exported from the package root.
 - Metadata and settings remain mutable on live instances. Prefer the setters or update methods when you need timestamp updates and validation.
 - Updates merge only one level deep.
 - Add domain-specific validation and serialization in subclasses.
+- Use `toJSON()` for the default bounded JSON projection; use `serialize()` when you need full validation plus safe JSON text. `toBaseJSON()` is a live-reference view, not a serialization boundary.
 - Use `MajikMoney` from `@thezelijah/majik-money` for monetary values in domain extensions.
 - The package does not currently expose a command-line executable; see the [CLI README](./CLI_README.md).
