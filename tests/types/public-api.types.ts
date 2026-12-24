@@ -71,8 +71,9 @@ type KeyHelperResolvesInventory = Assert<
 
 // The root entry point and dedicated capability entry point expose the same
 // registry class, preserving the existing root import path.
-const rootRegistry: InstanceType<typeof RootCapabilityRegistry<ProductCapability>> =
-  new RootCapabilityRegistry<ProductCapability>();
+const rootRegistry = new RootCapabilityRegistry<ProductCapability>();
+const rootInventoryResult: InventoryCapability | undefined =
+  rootRegistry.get("majik.product.inventory");
 const sameConstructor: typeof MajikSKUCapabilityRegistry = RootCapabilityRegistry;
 
 // @ts-expect-error: a closed registry rejects unknown capability keys.
@@ -86,9 +87,5 @@ void inventoryUnits;
 void legacyRegistry;
 void legacyResult;
 void rootRegistry;
+void rootInventoryResult;
 void sameConstructor;
-void (false as InventoryLookupIsExact);
-void (false as PricingLookupIsExact);
-void (false as InventoryLookupIsNotAny);
-void (false as LegacyConfigGenericPreserved);
-void (false as KeyHelperResolvesInventory);
