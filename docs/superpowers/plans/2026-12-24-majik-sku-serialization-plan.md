@@ -1,0 +1,87 @@
+# MajikSKU Base Serialization and Mutability Implementation Plan
+
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (-) syntax for tracking.
+
+**Goal:** Add a versioned, readonly base JSON projection while preserving the existing mutable live SKU state.
+
+**Architecture:** The shared base JSON contract gains a literal base schema version and a recursive readonly type. toBaseJSON() creates and freezes a new outer object but deliberately retains its metadata/settings references; concrete domains continue to own their own serialization and deserialization.
+
+**Tech Stack:** TypeScript (strict, exact optional properties), Vitest, GitHub API branch workflow.
+
+**Spec:** docs/superpowers/specs/2026-12-24-majik-sku-serialization-design.md
+
+## Global Constraints
+
+- All core implementation remains under src/core.
+- Public exports flow through src/index.ts and src/majik-sku.ts.
+- Do not add explicit or inferred any.
+- Preserve generic metadata, settings, and branded ID types.
+- Keep the abstract MajikSKU root money-neutral.
+- Every future money-bearing field and calculation uses @thezelijah/majik-money.
+- No new runtime dependencies.
+- Do not add or modify CI workflows.
+- Keep domain-specific parsing and serialization in concrete subclasses.
+
+## Review Focus
+
+- Consumers may construct base JSON objects directly; require the new literal version marker in the type.
+- Projected nested values must not become mutable through the TypeScript API; cover nested metadata and settings with @ts-expect-error.
+- The frozen projection must not freeze the live instance's metadata/settings; assert that only the outer object is frozen.
+- Metadata/settings identity must remain shared; tests must catch accidental cloning or transformation.
+- Direct live-state mutation must remain possible and must not be misrepresented as automatically timestamped or validated.
+
+---
+
+### Task 1: Version and harden the base JSON projection
+
+**Files:**
+- Modify: src/core/contracts/majik-sku-serialization.ts
+- Modify: src/core/contracts/index.ts
+- Modify: src/core/majik-sku.ts
+- Modify: src/majik-sku.ts
+- Modify: tests/unit/core/majik-sku.test.ts
+- Modify: tests/types/majik-sku.types.ts
+
+**Interfaces:**
+- Export MAJIK_SKU_BASE_SCHEMA_VERSION = 1 from the serialization contract and public facades.
+- Add baseSchemaVersion: typeof MAJIK_SKU_BASE_SCHEMA_VERSION to MajikSKUBaseJSON.
+- Define a recursive DeepReadonly<T> type for the metadata/settings projection.
+- toBaseJSON(): MajikSKUBaseJSON<TMetadata, TSettings, TId> returns a frozen outer projection whose metadata/settings references are unchanged.
+
+- [ ] Add a runtime test asserting the version marker, fresh outer object, frozen outer object, and unchanged metadata/settings references.
+- [ ] Run the focused test and observe the expected failure before implementation.
+- [ ] Add runtime tests proving live metadata/settings remain mutable and the nested live objects are not frozen by serialization.
+- [ ] Add type assertions proving top-level fields and nested metadata/settings fields on the projection are readonly.
+- [ ] Implement the public constant, readonly contract, recursive readonly projection type, and frozen outer result.
+- [ ] Run focused runtime tests and TypeScript typecheck.
+
+### Task 2: Document the serialization and mutation contract
+
+**Files:**
+- Modify: README.md
+- Modify: MASTERPLAN.md
+- Modify: ROADMAP.md
+- Modify: CHECKLIST.md
+- Modify: docs/superpowers/specs/2026-12-24-majik-sku-design.md
+- Create: docs/superpowers/specs/2026-12-24-majik-sku-serialization-design.md
+- Create: docs/superpowers/plans/2026-12-24-majik-sku-serialization-plan.md
+
+**Interfaces:**
+- Documentation must use the exact baseSchemaVersion and MAJIK_SKU_BASE_SCHEMA_VERSION names.
+- README explains the live-mutable versus projected-readonly distinction.
+- ROADMAP and CHECKLIST mark only work included and verified by this phase.
+
+- [ ] Document the base schema version and subclass-owned schema evolution/deserialization policy.
+- [ ] Document the shallow-reference behavior and direct-mutation timestamp/validation caveat.
+- [ ] Update ROADMAP.md and CHECKLIST.md to show completed serialization/mutability work and retain unfinished Phase 1 items as open.
+- [ ] Run a documentation consistency review and confirm no CI or dependency changes.
+
+## Final verification
+
+- [ ] Run npm run typecheck.
+- [ ] Run npm test.
+- [ ] Run npm run build.
+- [ ] Run npm run check.
+- [ ] Review emitted declarations for accidental any and verify the root/focused ESM exports.
+- [ ] Inspect the complete diff and confirm no CI workflow or runtime dependency was added.
+- [ ] Mark this plan's tasks complete only after the relevant verification is observed.
