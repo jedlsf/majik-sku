@@ -54,7 +54,7 @@ interface ProductSettings extends MajikSKUSettings<"active" | "inactive", "publi
 }
 
 class ProductSKU extends MajikSKU<ProductMetadata, ProductSettings, string> {
-  readonly __type = "ProductSKU";
+  override readonly __type = "ProductSKU";
 
   constructor(init: MajikSKUInit<ProductMetadata, ProductSettings, string>) {
     super(init);
