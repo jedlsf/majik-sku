@@ -58,6 +58,14 @@ This roadmap separates the reusable domain foundation from optional capabilities
 - Verify package subpath resolution from a packed/installed package.
 - Confirm a clean dependency installation and lockfile reproducibility.
 
+**Public facade completion — current work (PR #9):**
+- Add a concrete `MajikSKURecord` and short `SKU` class alias for direct use without a subclass.
+- Add `createMajikSKU()` / `createSKU()` factory entry points with caller-owned IDs and safe defaults.
+- Add fluent, validation-backed bulk updates for common fields, metadata and settings.
+- Add focused metadata/settings update helpers, restriction management, and `touch()`.
+- Add `toJSON()` / `serialize()` on top of the versioned base projection, with subclass override support.
+- Document universal SKU domain coverage and capability boundaries before beginning consumer subclasses.
+
 ## Phase 2 — MajikProduct integration
 
 - Write the product migration design.
