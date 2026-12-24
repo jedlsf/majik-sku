@@ -29,7 +29,7 @@ Items are checked only after implementation and verification are complete.
 - [x] Add branded ID helper.
 - [x] Review mutable versus readonly metadata for stable API.
 - [ ] Define capability composition/registration semantics.
-- [x] Define stable, namespaced validation error codes.
+- [ ] Verify stable, namespaced validation error codes with the new validation tests.
 - [x] Define the versioned shared base serialization contract (baseSchemaVersion 1).
 
 ## Core behavior
@@ -38,9 +38,9 @@ Items are checked only after implementation and verification are complete.
 - [x] Implement common getters and metadata setters.
 - [x] Implement settings and restriction setters.
 - [x] Implement base validation and JSON projection.
-- [x] Return immutable structured results from base and subclass validation entry points.
-- [x] Add explicit assertValid() and structured MajikSKUValidationError results.
-- [x] Keep base construction free of subclass validation dispatch.
+- [ ] Verify immutable structured results from base and subclass validation entry points.
+- [ ] Verify explicit assertValid() and structured MajikSKUValidationError results.
+- [ ] Verify base construction remains free of subclass validation dispatch.
 - [x] Add full validation and optional metadata edge-case tests.
 - [ ] Add subclass serialization round-trip tests (concrete parsers and domain schemas are still future work).
 - [x] Add versioned base projection and readonly/reference-sharing tests.
