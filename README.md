@@ -158,12 +158,26 @@ Import from these package entry points. Internal source folders are implementati
 
 This package is pre-1.0. Review the release notes and API reference when upgrading, and test integrations before adopting a new version.
 
+---
+
 ## License
 
-[Apache-2.0](./LICENSE) — free for personal and commercial use.
+[Apache-2.0](LICENSE) — free for personal and commercial use.
 
-## Maintained by
+---
 
-**Majikah Solutions OPC** · [Website](https://majikah.solutions) · [GitHub](https://github.com/jedlsf/majik-sku)
+## Author
 
-For general questions, contact [business@majikah.solutions](mailto:business@majikah.solutions).
+Developed by **Josef Elijah Fabian (Zelijah)** | [Majikah Solutions OPC](https://majikah.solutions/about)
+
+**Developer**: [Josef Elijah Fabian](https://github.com/jedlsf)
+**GitHub**: [https://github.com/Majikah](https://github.com/jedlsf)
+**Project Repository**: [https://github.com/jedlsf/majik-sku](https://github.com/jedlsf/majik-sku)
+
+---
+
+## Contact
+
+- **Business Email**: [business@majikah.solutions](mailto:business@majikah.solutions)
+- **Official Website**: [https://www.thezelijah.world](https://www.thezelijah.world)
+- **Majikah Ecosystem**: [https://majikah.solutions](https://majikah.solutions)
