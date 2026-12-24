@@ -3,4 +3,4 @@ export type { MajikSKUSettings, MajikSKUSystemSettings } from "./majik-sku-setti
 export type { MajikSKUInit } from "./majik-sku-init.js";
 export { MAJIK_SKU_BASE_SCHEMA_VERSION } from "./majik-sku-serialization.js";
 export type { MajikSKUDeepReadonly, MajikSKUBaseJSON } from "./majik-sku-serialization.js";
-export type { MajikSKUCapability } from "./majik-sku-capability.js";
+export type { MajikSKUCapability, MajikSKUCapabilityForKey } from "./majik-sku-capability.js";

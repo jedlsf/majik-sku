@@ -1,10 +1,12 @@
 export { MajikSKU } from "./majik-sku.js";
+export { MajikSKUCapabilityRegistry } from "./capabilities/index.js";
 export { MAJIK_SKU_BASE_SCHEMA_VERSION } from "./contracts/index.js";
 export type {
   MajikSKUBaseJSON,
   MajikSKUBaseMetadata,
   MajikSKUDeepReadonly,
   MajikSKUCapability,
+  MajikSKUCapabilityForKey,
   MajikSKUDescription,
   MajikSKUInit,
   MajikSKUSettings,

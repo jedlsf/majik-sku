@@ -1,20 +1,21 @@
 # MajikSKU — Roadmap
 
-This roadmap separates the reusable domain foundation from optional capabilities and downstream migrations. Phase 0 and PRs #2–#3 are merged. Phase 1 remains open for validation contract review and final release checks.
+This roadmap separates the reusable domain foundation from optional capabilities and downstream migrations. PRs #1–#4 are merged; PR #5 establishes the first explicit capability-composition contract.
 
 ## Phase 0 — Repository foundation (merged)
 
-- Initialize package and public entry points.
-- Establish approved folder structure.
-- Add generic contracts and abstract root scaffold.
+- Initialize the package and public entry points.
+- Establish the approved folder structure.
+- Add generic contracts and the abstract root scaffold.
 - Add shared utilities.
 - Add strict TypeScript and Vitest configurations.
-- Add masterplan, checklist, README, design, implementation plan, and PR template.
+- Add the masterplan, checklist, README, design, implementation plan, and PR template.
 - No CI workflows.
 
 ## Phase 1 — Core contract hardening
 
-**Merged:** PR #2 establishes shared validation, hostile-input-safe utility guards, and generic typing.
+**Merged in PR #2:**
+- Establish shared validation, hostile-input-safe utility guards, and generic typing.
 
 **Merged in PR #3:**
 - Add baseSchemaVersion 1 and expose MAJIK_SKU_BASE_SCHEMA_VERSION.
@@ -22,51 +23,59 @@ This roadmap separates the reusable domain foundation from optional capabilities
 - Keep nested domain values reference-preserving and leave subclass serialization/deserialization domain-owned.
 - Add runtime and compile-time coverage for the serialization/mutation boundary.
 
-**Included in PR #4 (under review):**
+**Merged in PR #4:**
 - Define stable, namespaced validation issue codes.
 - Add immutable validation results and ordered result aggregation.
-- Replace boolean validation with result-returning `validateBase()` / `validateSelf()`.
-- Add explicit `assertValid()` and structured error payloads.
+- Replace boolean validation with result-returning validateBase() / validateSelf().
+- Add explicit assertValid() and structured error payloads.
 - Preserve constructor safety by validating base fields without virtual dispatch.
 
+**Added in PR #5:**
+- Define stable capability identifiers while preserving the original config generic.
+- Add a standalone typed registry for optional runtime capability registration.
+- Define duplicate-key, lookup, removal, insertion-order, and snapshot semantics.
+- Keep capability ownership, state, validation, lifecycle, and serialization in concrete domains.
+
 **Still open before Phase 1 can close:**
-- Ensure emitted declarations expose no any.
-- Confirm all new runtime and type tests pass in a local dependency-capable checkout.
+- Verify the new capability registry runtime and compile-time tests locally.
+- Confirm emitted declarations expose no any.
+- Confirm all runtime and type tests pass in a local dependency-capable checkout.
 - Confirm ESM exports and package build using the configured toolchain.
 - Complete clean dependency installation and the full npm run check locally.
 
 ## Phase 2 — MajikProduct integration
 
-- Write migration design.
-- Extend MajikSKU with product metadata/settings.
+- Write the product migration design.
+- Extend MajikSKU with product metadata/settings without adding universal inventory or pricing behavior.
 - Keep inventory, SRP, COGS, and finance behavior in product domain/capabilities.
-- Preserve or deliberately version serialized data.
+- Decide how product-specific serialized data is preserved or versioned.
 - Add regression and type compatibility tests.
+- Use fixed typed properties where capability composition is static; use the registry only where runtime registration is required.
 
 ## Phase 3 — MajikService integration
 
-- Write migration design.
+- Write the service migration design.
 - Extend MajikSKU with service metadata/settings.
 - Keep rates, COS, capacity, and service finance domain-specific.
 - Add regression and type compatibility tests.
 
 ## Phase 4 — MajikSubscription integration
 
-- Write migration design.
+- Write the subscription migration design.
 - Extend MajikSKU with subscription metadata/settings.
 - Keep billing cycles, trials, recurring calculations, MRR/ARR, COS, and finance domain-specific.
 - Add regression and type compatibility tests.
 
-## Phase 5 — Shared capability contracts
+## Phase 5 — Shared capability families
 
 Prioritize capabilities with multiple real consumers and genuinely shared invariants:
 pricing, inventory, costs, finance, cashflow/runway, capacity/supply, ticketing/admission, tracking/entitlements, and workflows.
 
-Every capability stays independently testable and must not force unrelated SKU domains to implement it.
+Every capability stays independently testable and must not force unrelated SKU domains to implement it. Use MajikMoney from @thezelijah/majik-money for every money-bearing API; keep the abstract identity root money-neutral.
 
 ## Phase 6 — Ecosystem adoption
 
-- Document subclass authoring.
+- Document subclass and capability authoring.
 - Publish migration examples.
 - Establish semantic-versioning and compatibility policy.
 - Add downstream SDK integration examples.
