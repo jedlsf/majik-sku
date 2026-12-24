@@ -36,6 +36,19 @@ describe("bounded data inspection", () => {
     expect(calls).toBe(0);
   });
 
+  it("uses safe projections for direct SKU JSON serialization", () => {
+    const sku = createSKU(createInput());
+    let toJSONCalls = 0;
+    class MoneyLike {
+      readonly amount = 750;
+      toJSON() { toJSONCalls += 1; return "unsafe"; }
+    }
+    (sku.metadata as unknown as Record<string, unknown>).customValue = new MoneyLike();
+    const serialized = JSON.stringify(sku);
+    expect(serialized).toContain('"amount":750');
+    expect(toJSONCalls).toBe(0);
+  });
+
   it("projects custom class own data without invoking prototype getters or toJSON", () => {
     let getterCalls = 0;
     let toJSONCalls = 0;

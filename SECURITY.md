@@ -69,7 +69,9 @@ Character limits count Unicode code points. Description and aggregate-payload li
 - Constructors, the generic factory, updates, and capability registration inspect own data properties rather than invoking getters.
 - Accessors, unreadable proxy operations, cycles, unsupported values, excessive nesting, excessive property counts, and oversized payloads are rejected.
 - Custom class instances may be present in metadata/settings when their state is available as inspectable own data properties. Prototype methods and inherited getters are not read. Private fields are not visible to this projection.
-- Serialization builds a bounded JSON projection and does not invoke nested custom `toJSON` hooks. A subclass override of the SKU's top-level `toJSON()` method remains an explicit extension point and is called by `serialize()`.
+- The inherited SKU `toJSON()` validates the base contract and returns a bounded data projection, so ordinary `JSON.stringify(sku)` does not traverse live metadata/settings directly or invoke nested custom `toJSON` hooks. `serialize()` also runs full subclass validation before serialization.
+- `toBaseJSON()` deliberately remains a live-reference view for compatibility; serializing that view directly with `JSON.stringify` is not the safe serialization path.
+- A subclass override of the SKU's top-level `toJSON()` method remains an explicit extension point. `serialize()` still bounds the returned data graph, but the subclass method itself is trusted code.
 - Built-in class APIs are frozen to prevent accidental replacement of shared methods. This does not freeze SKU instances or prevent subclasses from declaring their own members.
 
 Metadata and settings remain intentionally mutable live references for compatibility. Direct mutation bypasses setter-time checks and automatic timestamp updates; call `validateSelf()` or `assertValid()` before trusting directly mutated values.

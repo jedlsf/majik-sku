@@ -81,6 +81,7 @@ function mergeOwnDataProperties<TRecord extends object>(
   }
 
   const merged: Record<PropertyKey, unknown> = {};
+  const mergedKeys = new Set<PropertyKey>();
 
   const copy = (source: object): void => {
     let keys: PropertyKey[];
@@ -105,6 +106,12 @@ function mergeOwnDataProperties<TRecord extends object>(
       }
       if (!("value" in descriptor)) {
         throw new TypeError(field + "." + String(key) + " must be a data property.");
+      }
+      if (!mergedKeys.has(key)) {
+        if (mergedKeys.size >= MAJIK_SKU_SECURITY_LIMITS.objectProperties) {
+          throw new TypeError(field + " exceeds the maximum property count of " + MAJIK_SKU_SECURITY_LIMITS.objectProperties + ".");
+        }
+        mergedKeys.add(key);
       }
       Object.defineProperty(merged, key, {
         value: descriptor.value,
@@ -159,6 +166,7 @@ export abstract class MajikSKU<
    */
   protected constructor(init: MajikSKUInit<TMetadata, TSettings, TId>) {
     if (typeof init !== "object" || init === null) throw new TypeError("init must be a readable object.");
+    assertSafeDataGraph(init, "init input");
     const id = readOwnDataProperty(init, "id");
     const name = readOwnDataProperty(init, "name");
     const slug = readOwnDataProperty(init, "slug");
@@ -171,11 +179,11 @@ export abstract class MajikSKU<
     }
     assertSafeDataGraph({ id, name, slug, timestamp, last_update: lastUpdate, metadata, settings }, "init");
 
-    this.id = (isNonEmptyString(id) ? id.trim() : id) as TId;
-    this.name = isNonEmptyString(name) ? name.trim() : name as string;
-    this.slug = isNonEmptyString(slug)
+    this.id = (typeof id === "string" && isWithinCharacterLimit(id, MAJIK_SKU_SECURITY_LIMITS.idLength) && isNonEmptyString(id) ? id.trim() : id) as TId;
+    this.name = (typeof name === "string" && isWithinCharacterLimit(name, MAJIK_SKU_SECURITY_LIMITS.nameLength) && isNonEmptyString(name) ? name.trim() : name) as string;
+    this.slug = typeof slug === "string" && isWithinCharacterLimit(slug, MAJIK_SKU_SECURITY_LIMITS.slugLength) && isNonEmptyString(slug)
       ? slug.trim()
-      : isNonEmptyString(this.name) && isWithinCharacterLimit(this.name, MAJIK_SKU_SECURITY_LIMITS.nameLength)
+      : typeof this.name === "string" && isWithinCharacterLimit(this.name, MAJIK_SKU_SECURITY_LIMITS.nameLength) && isNonEmptyString(this.name)
         ? slugify(this.name)
         : "";
     this.timestamp = timestamp === undefined ? new Date().toISOString() : timestamp as string;
@@ -390,6 +398,7 @@ export abstract class MajikSKU<
     } catch {
       throw new TypeError("update contains unreadable properties.");
     }
+    if (updateKeys.length > 4) throw new TypeError("update exceeds the maximum of four supported fields.");
 
     const allowedKeys = new Set(["name", "slug", "metadata", "settings"]);
     for (const key of updateKeys) {
@@ -625,7 +634,9 @@ export abstract class MajikSKU<
 
   /** Return the shared JSON projection; subclasses may override to add their fields. */
   toJSON(): MajikSKUBaseJSON<TMetadata, TSettings, TId> {
-    return this.toBaseJSON();
+    const result = this.validateBase();
+    if (!result.valid) throw new MajikSKUValidationError(result);
+    return createSafeDataProjection(this.toBaseJSON(), "SKU JSON") as MajikSKUBaseJSON<TMetadata, TSettings, TId>;
   }
 
   /**
@@ -635,6 +646,7 @@ export abstract class MajikSKU<
    * @throws {TypeError} If JSON serialization does not produce text.
    */
   serialize(space?: string | number): string {
+    this.assertValid();
     return safeJsonStringify(this.toJSON(), "SKU JSON", space);
   }
 
@@ -654,8 +666,8 @@ export abstract class MajikSKU<
         issues.push({ code, field, message });
       } else if (!issueOverflow) {
         issues[MAJIK_SKU_SECURITY_LIMITS.validationIssues - 1] = {
-          code: MAJIK_SKU_VALIDATION_CODES.dataInvalid,
-          field: "validation",
+          code: MAJIK_SKU_VALIDATION_CODES.limitExceeded,
+          field: "validation.issues",
           message: "Additional validation issues were omitted after reaching the maximum of " + MAJIK_SKU_SECURITY_LIMITS.validationIssues + "."
         };
         issueOverflow = true;
