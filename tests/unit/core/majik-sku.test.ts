@@ -17,7 +17,7 @@ interface ExampleSettings extends MajikSKUSettings<ExampleStatus, ExampleVisibil
 }
 
 class ExampleSKU extends MajikSKU<ExampleMetadata, ExampleSettings, string> {
-  readonly __type = "ExampleSKU";
+  override readonly __type = "ExampleSKU";
 
   constructor(init: MajikSKUInit<ExampleMetadata, ExampleSettings, string>) {
     super(init);
