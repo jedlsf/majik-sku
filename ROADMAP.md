@@ -40,7 +40,7 @@ This roadmap separates the reusable domain foundation from optional capabilities
 - Make setPhotos() reject sparse/non-string entries consistently with constructor validation.
 - Preserve the existing photo array when setter validation fails.
 
-**Added in PR #7:**
+**Merged in PR #7:**
 - Read plain-record fields through own data descriptors instead of invoking getters.
 - Convert throwing property-descriptor traps and revoked photo-array proxies into structured validation issues.
 

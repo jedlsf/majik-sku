@@ -2,7 +2,7 @@
 
 > A reusable, strongly typed SKU-domain foundation for the Majik ecosystem.
 
-**Status:** PRs #1–#4 merged; PR #5 defines optional capability registration without expanding the abstract root.  
+**Status:** PRs #1–#7 merged; PR #8 adds a dedicated public capabilities package entry point.  
 **Package:** @thezelijah/majik-sku  
 **Repository:** https://github.com/jedlsf/majik-sku
 

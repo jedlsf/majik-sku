@@ -7,6 +7,7 @@ Items are checked only after implementation and verification are complete.
 - [x] Create initial repository commit and feature branch.
 - [x] Establish src/index.ts and src/majik-sku.ts public facades.
 - [x] Add the src/capabilities.ts public facade and ./capabilities package subpath.
+- [x] Preserve root-package capability exports while adding a focused capabilities entry point.
 - [x] Place core implementation under src/core.
 - [x] Establish src/core/utils for shared helpers.
 - [x] Add README, masterplan, roadmap, design, plan, and PR template.
