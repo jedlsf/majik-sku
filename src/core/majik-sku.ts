@@ -331,7 +331,7 @@ export abstract class MajikSKU<
     if (nameValue === UNREADABLE_RECORD_VALUE || !isNonEmptyString(nameValue)) {
       throw new TypeError("name must be a non-empty string.");
     }
-    if (slugValue === UNREADABLE_RECORD_VALUE || !isNonEmptyString(slugValue)) {
+    if (hasSlug && (slugValue === UNREADABLE_RECORD_VALUE || !isNonEmptyString(slugValue))) {
       throw new TypeError("slug must be a non-empty string.");
     }
     if (hasMetadata && metadataPatch === UNREADABLE_RECORD_VALUE) {
@@ -398,11 +398,14 @@ export abstract class MajikSKU<
     }
 
     const currentSystem = readOwnDataProperty(this.settings, "system");
-    if (currentSystem === UNREADABLE_RECORD_VALUE) {
+    if (
+      currentSystem === UNREADABLE_RECORD_VALUE ||
+      (currentSystem !== undefined && !isPlainRecord(currentSystem))
+    ) {
       throw new TypeError("settings.system must be a readable plain object.");
     }
     const nextSystem = mergeOwnDataProperties(
-      currentSystem === undefined ? {} : currentSystem as object,
+      currentSystem === undefined ? {} : currentSystem,
       {
         isRestricted: true,
         ...(restrictedUntil === undefined ? {} : { restrictedUntil })
@@ -418,11 +421,14 @@ export abstract class MajikSKU<
   /** Clear a restriction and its optional expiry timestamp. */
   unrestrict(): this {
     const currentSystem = readOwnDataProperty(this.settings, "system");
-    if (currentSystem === UNREADABLE_RECORD_VALUE) {
+    if (
+      currentSystem === UNREADABLE_RECORD_VALUE ||
+      (currentSystem !== undefined && !isPlainRecord(currentSystem))
+    ) {
       throw new TypeError("settings.system must be a readable plain object.");
     }
     const nextSystem = mergeOwnDataProperties(
-      currentSystem === undefined ? {} : currentSystem as object,
+      currentSystem === undefined ? {} : currentSystem,
       { isRestricted: false },
       "settings.system"
     ) as MajikSKUSystemSettings;
