@@ -14,7 +14,9 @@ import {
   slugify
 } from "./utils/index.js";
 import {
+  MAJIK_SKU_VALIDATION_CODES,
   MajikSKUValidationError,
+  MajikSKUValidationResult,
   type MajikSKUValidationIssue
 } from "./validation/index.js";
 
@@ -55,9 +57,9 @@ export abstract class MajikSKU<
     this.metadata = init.metadata;
     this.settings = init.settings;
 
-    const issues = this.collectBaseValidationIssues();
-    if (issues.length > 0) {
-      throw new MajikSKUValidationError(issues);
+    const result = this.collectBaseValidationResult();
+    if (!result.valid) {
+      throw new MajikSKUValidationError(result);
     }
   }
 
@@ -200,19 +202,23 @@ export abstract class MajikSKU<
     return this;
   }
 
-  /** Validate the common SKU contract; subclasses add their own invariants. */
-  validateBase(throwError = false): boolean {
-    const issues = this.collectBaseValidationIssues();
-
-    if (issues.length > 0 && throwError) {
-      throw new MajikSKUValidationError(issues);
-    }
-    return issues.length === 0;
+  /** Validate only the common SKU contract without throwing. */
+  validateBase(): MajikSKUValidationResult {
+    return this.collectBaseValidationResult();
   }
 
-  /** Subclasses may override and call super.validateSelf(). */
-  validateSelf(throwError = false): boolean {
-    return this.validateBase(throwError);
+  /** Subclasses may override and combine their issues with super.validateSelf(). */
+  validateSelf(): MajikSKUValidationResult {
+    return this.validateBase();
+  }
+
+  /** Validate the complete SKU contract and throw when any issue is present. */
+  assertValid(): this {
+    const result = this.validateSelf();
+    if (!result.valid) {
+      throw new MajikSKUValidationError(result);
+    }
+    return this;
   }
 
   /**
@@ -244,64 +250,64 @@ export abstract class MajikSKU<
    * Collect the common runtime invariants without dispatching to subclass
    * overrides. This is safe to use during base construction.
    */
-  private collectBaseValidationIssues(): MajikSKUValidationIssue[] {
+  private collectBaseValidationResult(): MajikSKUValidationResult {
     const issues: MajikSKUValidationIssue[] = [];
-    const addIssue = (field: string, message: string): void => {
-      issues.push({ field, message });
+    const addIssue = (code: MajikSKUValidationIssue["code"], field: string, message: string): void => {
+      issues.push({ code, field, message });
     };
 
-    if (!isNonEmptyString(this.id)) addIssue("id", "must be a non-empty string");
-    if (!isNonEmptyString(this.name)) addIssue("name", "must be a non-empty string");
-    if (!isNonEmptyString(this.slug)) addIssue("slug", "must be a non-empty string");
+    if (!isNonEmptyString(this.id)) {
+      addIssue(MAJIK_SKU_VALIDATION_CODES.idRequired, "id", "must be a non-empty string");
+    }
+    if (!isNonEmptyString(this.name)) {
+      addIssue(MAJIK_SKU_VALIDATION_CODES.nameRequired, "name", "must be a non-empty string");
+    }
+    if (!isNonEmptyString(this.slug)) {
+      addIssue(MAJIK_SKU_VALIDATION_CODES.slugRequired, "slug", "must be a non-empty string");
+    }
     if (!isValidISODateString(this.timestamp)) {
-      addIssue("timestamp", "must be a canonical ISO-8601 UTC timestamp");
+      addIssue(MAJIK_SKU_VALIDATION_CODES.timestampInvalid, "timestamp", "must be a canonical ISO-8601 UTC timestamp");
     }
     if (!isValidISODateString(this.last_update)) {
-      addIssue("last_update", "must be a canonical ISO-8601 UTC timestamp");
+      addIssue(MAJIK_SKU_VALIDATION_CODES.lastUpdateInvalid, "last_update", "must be a canonical ISO-8601 UTC timestamp");
     }
 
     const metadata: unknown = this.metadata;
     if (!isPlainRecord(metadata)) {
-      addIssue("metadata", "must be a plain object");
+      addIssue(MAJIK_SKU_VALIDATION_CODES.metadataInvalid, "metadata", "must be a plain object");
     } else {
       if (!isNonEmptyString(metadata.category)) {
-        addIssue("metadata.category", "must be a non-empty string");
+        addIssue(MAJIK_SKU_VALIDATION_CODES.categoryRequired, "metadata.category", "must be a non-empty string");
       }
       if (!isNonEmptyString(metadata.type)) {
-        addIssue("metadata.type", "must be a non-empty string");
+        addIssue(MAJIK_SKU_VALIDATION_CODES.typeRequired, "metadata.type", "must be a non-empty string");
       }
       if (metadata.sku !== undefined && !isNonEmptyString(metadata.sku)) {
-        addIssue("metadata.sku", "must be a non-empty string when provided");
+        addIssue(MAJIK_SKU_VALIDATION_CODES.skuInvalid, "metadata.sku", "must be a non-empty string when provided");
       }
 
       if (!isPlainRecord(metadata.description)) {
-        addIssue("metadata.description", "must be a plain object");
+        addIssue(MAJIK_SKU_VALIDATION_CODES.descriptionInvalid, "metadata.description", "must be a plain object");
       } else {
         if (!isNonEmptyString(metadata.description.text)) {
-          addIssue("metadata.description.text", "must be a non-empty string");
+          addIssue(MAJIK_SKU_VALIDATION_CODES.descriptionTextRequired, "metadata.description.text", "must be a non-empty string");
         }
-        if (
-          metadata.description.html !== undefined &&
-          !isNonEmptyString(metadata.description.html)
-        ) {
-          addIssue("metadata.description.html", "must be a non-empty string when provided");
+        if (metadata.description.html !== undefined && !isNonEmptyString(metadata.description.html)) {
+          addIssue(MAJIK_SKU_VALIDATION_CODES.descriptionHtmlInvalid, "metadata.description.html", "must be a non-empty string when provided");
         }
-        if (
-          metadata.description.seo !== undefined &&
-          !isNonEmptyString(metadata.description.seo)
-        ) {
-          addIssue("metadata.description.seo", "must be a non-empty string when provided");
+        if (metadata.description.seo !== undefined && !isNonEmptyString(metadata.description.seo)) {
+          addIssue(MAJIK_SKU_VALIDATION_CODES.descriptionSeoInvalid, "metadata.description.seo", "must be a non-empty string when provided");
         }
       }
 
       if (metadata.photos !== undefined) {
         if (!Array.isArray(metadata.photos)) {
-          addIssue("metadata.photos", "must be an array when provided");
+          addIssue(MAJIK_SKU_VALIDATION_CODES.photosInvalid, "metadata.photos", "must be an array when provided");
         } else {
           const photos: readonly unknown[] = metadata.photos;
           for (let index = 0; index < photos.length; index += 1) {
             if (!isNonEmptyString(photos[index])) {
-              addIssue("metadata.photos[" + index + "]", "must be a non-empty string");
+              addIssue(MAJIK_SKU_VALIDATION_CODES.photoInvalid, "metadata.photos[" + index + "]", "must be a non-empty string");
             }
           }
         }
@@ -310,36 +316,30 @@ export abstract class MajikSKU<
 
     const settings: unknown = this.settings;
     if (!isPlainRecord(settings)) {
-      addIssue("settings", "must be a plain object");
+      addIssue(MAJIK_SKU_VALIDATION_CODES.settingsInvalid, "settings", "must be a plain object");
     } else {
       if (!isNonEmptyString(settings.status)) {
-        addIssue("settings.status", "must be a non-empty string");
+        addIssue(MAJIK_SKU_VALIDATION_CODES.statusRequired, "settings.status", "must be a non-empty string");
       }
       if (!isNonEmptyString(settings.visibility)) {
-        addIssue("settings.visibility", "must be a non-empty string");
+        addIssue(MAJIK_SKU_VALIDATION_CODES.visibilityRequired, "settings.visibility", "must be a non-empty string");
       }
 
       if (settings.system !== undefined) {
         if (!isPlainRecord(settings.system)) {
-          addIssue("settings.system", "must be a plain object when provided");
+          addIssue(MAJIK_SKU_VALIDATION_CODES.systemSettingsInvalid, "settings.system", "must be a plain object when provided");
         } else {
           if (typeof settings.system.isRestricted !== "boolean") {
-            addIssue("settings.system.isRestricted", "must be a boolean");
+            addIssue(MAJIK_SKU_VALIDATION_CODES.restrictedFlagInvalid, "settings.system.isRestricted", "must be a boolean");
           }
-          if (
-            settings.system.restrictedUntil !== undefined &&
-            !isValidISODateString(settings.system.restrictedUntil)
-          ) {
-            addIssue(
-              "settings.system.restrictedUntil",
-              "must be a canonical ISO-8601 UTC timestamp"
-            );
+          if (settings.system.restrictedUntil !== undefined && !isValidISODateString(settings.system.restrictedUntil)) {
+            addIssue(MAJIK_SKU_VALIDATION_CODES.restrictedUntilInvalid, "settings.system.restrictedUntil", "must be a canonical ISO-8601 UTC timestamp");
           }
         }
       }
     }
 
-    return issues;
+    return new MajikSKUValidationResult(issues);
   }
 
   protected updateTimestamp(): void {

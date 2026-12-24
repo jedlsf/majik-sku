@@ -10,5 +10,12 @@ export type {
   MajikSKUSettings,
   MajikSKUSystemSettings
 } from "./core/contracts/index.js";
-export { MajikSKUValidationError } from "./core/validation/index.js";
-export type { MajikSKUValidationIssue } from "./core/validation/index.js";
+export {
+  MAJIK_SKU_VALIDATION_CODES,
+  MajikSKUValidationError,
+  MajikSKUValidationResult
+} from "./core/validation/index.js";
+export type {
+  MajikSKUValidationCode,
+  MajikSKUValidationIssue
+} from "./core/validation/index.js";

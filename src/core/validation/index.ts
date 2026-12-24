@@ -1,2 +1,9 @@
-export { MajikSKUValidationError } from "./validation.js";
-export type { MajikSKUValidationIssue } from "./validation.js";
+export {
+  MAJIK_SKU_VALIDATION_CODES,
+  MajikSKUValidationError,
+  MajikSKUValidationResult
+} from "./validation.js";
+export type {
+  MajikSKUValidationCode,
+  MajikSKUValidationIssue
+} from "./validation.js";
