@@ -120,6 +120,30 @@ Vitest unit tests live in tests/unit. Compile-time generic assertions live in te
 - Breaking changes are acceptable before 1.0.
 - No CI workflow is included in this initialization scope.
 
+---
+
 ## License
 
-ISC
+[Apache-2.0](LICENSE) — free for personal and commercial use.
+
+---
+
+## Author
+
+Developed by **Josef Elijah Fabian (Zelijah)** | [Majikah Solutions OPC](https://majikah.solutions/about)
+
+**Developer**: [Josef Elijah Fabian](https://github.com/jedlsf)
+
+**GitHub**: [https://github.com/jedlsf](https://github.com/jedlsf)
+
+**Project Repository**: [https://github.com/jedlsf/majik-sku](https://github.com/jedlsf/majik-sku)
+
+---
+
+## Contact
+
+- **Business Email**: [business@majikah.solutions](mailto:business@majikah.solutions)
+- **Official Website**: [https://www.thezelijah.world](https://www.thezelijah.world)
+- **Majikah Ecosystem**: [https://majikah.solutions](https://majikah.solutions)
+
+

@@ -2,7 +2,7 @@
   "name": "@thezelijah/majik-sku",
   "version": "0.1.0",
   "description": "An extensible, strongly typed SKU-domain foundation for the Majik ecosystem.",
-  "license": "ISC",
+  "license": "Apache-2.0",
   "author": "Majikah Solutions OPC",
   "type": "module",
   "sideEffects": false,
@@ -18,7 +18,6 @@
   "bugs": { "url": "https://github.com/jedlsf/majik-sku/issues" },
   "homepage": "https://github.com/jedlsf/majik-sku#readme",
   "keywords": ["majik", "majik-sku", "sku", "catalog", "domain-model", "typescript"],
-  "engines": { "node": ">=22.12.0" },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit -p tsconfig.json",
