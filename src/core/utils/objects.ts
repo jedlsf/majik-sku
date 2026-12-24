@@ -7,7 +7,7 @@ export function isPlainRecord(
   }
 
   try {
-    const prototype = Object.getPrototypeOf(value);
+    const prototype: object | null = Object.getPrototypeOf(value);
     return prototype === Object.prototype || prototype === null;
   } catch {
     return false;
