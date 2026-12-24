@@ -168,7 +168,7 @@ These are supported extension targets, not features implemented by the abstract 
 All core implementation lives under src/core. Consumers import through public facades:
 
 - src/index.ts — package root.
-- src/majik-sku.ts — focused root-class and contract entry.
+- src/majik-sku.ts — focused public SKU facade with the abstract root, concrete record, aliases, factory and common contracts.
 
 Shared helpers live under src/core/utils. Internal paths are not public API.
 
