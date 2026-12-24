@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { MajikSKU } from "../../../src/index.js";
+import { MAJIK_SKU_BASE_SCHEMA_VERSION, MajikSKU } from "../../../src/index.js";
 import type {
   MajikSKUBaseMetadata,
   MajikSKUInit,
@@ -71,7 +71,8 @@ describe("MajikSKU", () => {
     const first = sku.toBaseJSON();
     const second = sku.toBaseJSON();
 
-    expect(first.baseSchemaVersion).toBe(1);
+    expect(MAJIK_SKU_BASE_SCHEMA_VERSION).toBe(1);
+    expect(first.baseSchemaVersion).toBe(MAJIK_SKU_BASE_SCHEMA_VERSION);
     expect(first).not.toBe(second);
     expect(Object.isFrozen(first)).toBe(true);
     expect(Object.isFrozen(first.metadata)).toBe(false);
