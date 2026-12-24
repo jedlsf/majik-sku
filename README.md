@@ -77,6 +77,36 @@ The package is not yet presented as a stable release. Once published:
 npm install @thezelijah/majik-sku
 ~~~
 
+## Quick use without a subclass
+
+Use the concrete `SKU` alias and `createSKU()` factory when a generic catalog record is enough. The identifier is supplied by the caller so the owning application or domain keeps control of its ID format.
+
+```ts
+import { createSKU } from "@thezelijah/majik-sku/majik-sku";
+
+const sku = createSKU({
+  id: "sku-001",
+  name: "Example Item",
+  category: "General",
+  type: "generic"
+});
+
+// Defaults: status = "draft", visibility = "private".
+// An omitted description uses the SKU name.
+sku
+  .update({
+    name: "Updated Item",
+    metadata: { sku: "ITEM-001" },
+    settings: { status: "active" }
+  })
+  .restrict("2027-01-01T00:00:00.000Z");
+
+const json = sku.toJSON();
+const serialized = sku.serialize(2);
+```
+
+For strict status/visibility unions or domain-specific fields, extend `MajikSKU` or instantiate `SKU<TMetadata, TSettings, TId>` with explicit contracts. The generic factory intentionally uses string status and visibility so a standalone record can evolve through application-defined states.
+
 ## Example
 
 ~~~ts
@@ -117,12 +147,28 @@ class ProductSKU extends MajikSKU<ProductMetadata, ProductSettings, string> {
 
 Domain-specific behavior belongs in the subclass or a separately composed capability.
 
+## Universal SKU domain coverage
+
+MajikSKU is intended to be a shared identity and extension point across these domains:
+
+| Domain family | Extension targets |
+| --- | --- |
+| Product and inventory | Product management, variants, stock, warehouses, inventory management, product tracking |
+| Pricing and cost | Pricing engines, price books, rates, cost management, COGS/COS |
+| Finance | Revenue and margin models, expense tracking, investment management |
+| Planning | Runway modelling, forecasting, cashflow modelling and liquidity scenarios |
+| Ticketing and admission | Ticket management, seat allocation, events, admission, entitlements |
+| Service and subscription | Service management, capacity, subscription modelling and subscription management |
+| Business operations | Business workflows, approvals, lifecycle orchestration and cross-domain processes |
+
+These are supported extension targets, not features implemented by the abstract root. Each family should be a separately typed domain or capability with its own invariants, validation, state transitions and serialization. Pricing, cost, finance, cashflow and runway APIs must use `MajikMoney` from `@thezelijah/majik-money`; the core SKU identity remains money-neutral.
+
 ## Project structure
 
 All core implementation lives under src/core. Consumers import through public facades:
 
 - src/index.ts — package root.
-- src/majik-sku.ts — focused root-class and contract entry.
+- src/majik-sku.ts — focused public SKU facade with the abstract root, concrete record, aliases, factory and common contracts.
 
 Shared helpers live under src/core/utils. Internal paths are not public API.
 
@@ -215,6 +261,8 @@ Vitest unit tests live in tests/unit. Compile-time generic assertions live in te
 - [Initial foundation plan](./docs/superpowers/plans/2026-12-24-majik-sku-foundation.md)\n- [Core hardening plan](./docs/superpowers/plans/2026-12-24-majik-sku-core-hardening.md)
 - [Validation design](./docs/superpowers/specs/2026-12-24-majik-sku-validation-design.md)
 - [Validation implementation plan](./docs/superpowers/plans/2026-12-24-majik-sku-validation-plan.md)
+- [Usable public facade design](./docs/superpowers/specs/2026-12-24-majik-sku-usable-facade-design.md)
+- [Usable public facade plan](./docs/superpowers/plans/2026-12-24-majik-sku-usable-facade-plan.md)
 
 ## Engineering principles
 

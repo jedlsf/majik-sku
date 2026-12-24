@@ -1,6 +1,6 @@
 # MajikSKU — Roadmap
 
-This roadmap separates the reusable domain foundation from optional capabilities and downstream migrations. PRs #1–#7 are merged; PR #8 finalizes a dedicated public capability package entry point.
+This roadmap separates the reusable domain foundation from optional capabilities and downstream migrations. PRs #1–#8 are merged; PR #9 completes the ready-to-use public SKU facade before downstream domain subclasses.
 
 ## Phase 0 — Repository foundation (merged)
 
@@ -57,6 +57,14 @@ This roadmap separates the reusable domain foundation from optional capabilities
 - Run the build and inspect emitted declarations for accidental any.
 - Verify package subpath resolution from a packed/installed package.
 - Confirm a clean dependency installation and lockfile reproducibility.
+
+**Public facade completion — current work (PR #9):**
+- Add a concrete `MajikSKURecord` and short `SKU` class alias for direct use without a subclass.
+- Add `createMajikSKU()` / `createSKU()` factory entry points with caller-owned IDs and safe defaults.
+- Add fluent, validation-backed bulk updates for common fields, metadata and settings.
+- Add focused metadata/settings update helpers, restriction management, and `touch()`.
+- Add `toJSON()` / `serialize()` on top of the versioned base projection, with subclass override support.
+- Document universal SKU domain coverage and capability boundaries before beginning consumer subclasses.
 
 ## Phase 2 — MajikProduct integration
 

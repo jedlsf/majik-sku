@@ -14,7 +14,7 @@ The goal is not to make every object behave like a product. Products, services, 
 
 ## Intended ecosystem coverage
 
-The foundation should enable domain extensions for product/service management, subscription and membership modeling, pricing engines, inventory and stock tracking, COGS/COS, revenue/profit/runway/cashflow, capacity and supply planning, ticket/admission management, bundles/entitlements, and business workflows.
+The foundation should enable product management and tracking; inventory and stock management; pricing engines and price books; cost management (including COGS/COS); finance, expense and investment management; runway and cashflow modelling; ticketing, admission and seat management; service and subscription modelling/management; and business workflows. These remain independently owned domain or capability families, not mandatory behavior on every SKU.
 
 These are capability domains and integration targets, not promises that the abstract root implements every engine.
 
@@ -40,11 +40,15 @@ The abstract MajikSKU root remains money-neutral: it does not require every SKU 
 ## Architecture
 
 ~~~text
-MajikSKU<TMetadata, TSettings, TId>
+MajikSKU<TMetadata, TSettings, TId> (abstract)
   ├── shared identity and lifecycle
   ├── shared metadata and settings
-  ├── common setters and validation
-  └── base JSON shape
+  ├── common setters and validated updates
+  └── versioned base JSON / serialization
+
+MajikSKURecord<TMetadata, TSettings, TId> (concrete)
+  ├── ready-to-use generic SKU record
+  └── SKU / createSKU convenience aliases
 
 Concrete domains
   ├── MajikProduct       -> inventory, COGS, product pricing
@@ -94,7 +98,8 @@ majik-sku/
 │   │   ├── utils/
 │   │   ├── validation/
 │   │   ├── index.ts
-│   │   └── majik-sku.ts
+│   │   ├── majik-sku.ts
+│   │   └── majik-sku-record.ts
 │   ├── index.ts
 │   └── majik-sku.ts
 ├── tests/
@@ -114,9 +119,15 @@ majik-sku/
 
 Capability subfolders are future extension points and should be introduced only with defined contracts and meaningful tests. All core implementation stays under src/core; root source files are facades only.
 
+## Ready-to-use public facade
+
+Consumers can use `MajikSKURecord` (short alias: `SKU`) directly without defining a subclass. `createMajikSKU()` (short alias: `createSKU()`) provides a compact factory that accepts identity, name, category and type, with optional SKU code, description, photos, status, visibility, restriction settings and timestamps. It uses conservative defaults (`draft`, `private`, and the name as description) and leaves ID generation to the caller.
+
+The abstract `MajikSKU` remains the extension contract. Its fluent `update()`, `updateMetadata()`, and `updateSettings()` methods shallow-merge typed patches, validate the complete object, roll back invalid changes, and update `last_update` only after success. `restrict()` / `unrestrict()` manage the common restriction fields. `toJSON()` and `serialize()` provide a JSON boundary based on the versioned base projection; subclasses with additional state outside metadata/settings override `toJSON()`. Domain parsers and migrations remain domain-owned.
+
 ## Root responsibilities
 
-MajikSKU owns identity, name/slug, common SKU/category/type/description/photos, common status/visibility/restrictions, timestamps, shared validation, and base JSON projection.
+MajikSKU owns identity, name/slug, common SKU/category/type/description/photos, common status/visibility/restrictions, timestamps, shared validation, validated common updates, and the versioned base JSON projection. It remains abstract; `MajikSKURecord` is the concrete no-subclass option.
 
 It does not own SKU ID generation, SRP/rates/billing cycles/pricing strategies, inventory/warehouse stock, COGS/COS/ledger/tax calculations, revenue/profit/MRR/ARR/runway/cashflow engines, capacity plans, ticket allocation, or order/payment/subscription/event/workflow state machines.
 
@@ -180,6 +191,7 @@ This is a composition utility, not a capability framework. Do not add capability
 4. Standardize validation and base serialization.
 5. Add type and runtime test coverage.
 6. Finalize root, focused SKU, and capability facades and package exports.
+7. Provide a concrete generic SKU record, convenience factory aliases, validated update/management methods, and JSON serialization before introducing domain subclasses.
 7. Define optional capability composition and registration contracts.
 8. Prepare migration guides for MajikProduct, MajikService, and MajikSubscription.
 9. Migrate each SDK independently and verify domain-specific behavior.

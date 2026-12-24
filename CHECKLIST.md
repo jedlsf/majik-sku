@@ -34,6 +34,17 @@ Items are checked only after implementation and verification are complete.
 - [x] Verify stable, namespaced validation error codes with the new validation tests.
 - [x] Define the versioned shared base serialization contract (baseSchemaVersion 1).
 
+## Public SKU facade
+
+- [ ] Add a concrete, domain-neutral MajikSKURecord for direct use without subclassing.
+- [ ] Add SKU and createSKU aliases alongside the explicit MajikSKU names.
+- [ ] Provide a compact factory with caller-owned IDs and documented defaults.
+- [ ] Add typed bulk update, metadata update, and settings update operations.
+- [ ] Validate updates before commit and roll back invalid changes.
+- [ ] Add restriction management and an explicit timestamp touch method.
+- [ ] Support JSON.stringify(), toJSON(), and serialize() with subclass extension points.
+- [ ] Verify public facade runtime and type contracts locally.
+
 ## Capability composition
 
 - [x] Add the optional standalone key-based capability registry.
@@ -77,6 +88,7 @@ Items are checked only after implementation and verification are complete.
 
 ## Downstream adoption
 
+- [ ] Confirm the generic public facade is usable before starting domain subclasses.
 - [ ] Design and migrate MajikProduct; preserve ID, stock, COGS, pricing, finance.
 - [ ] Design and migrate MajikService; preserve ID, COS, capacity, rate, finance.
 - [ ] Design and migrate MajikSubscription; preserve ID, billing cycle, trial, MRR/ARR, COS, finance.
