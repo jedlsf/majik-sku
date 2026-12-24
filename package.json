@@ -26,6 +26,10 @@
   "files": [
     "dist",
     "README.md",
+    "API_REFERENCE.md",
+    "CLI_README.md",
+    "INSTALLATION_GUIDE.md",
+    "SECURITY.md",
     "LICENSE"
   ],
   "repository": {

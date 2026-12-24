@@ -6,7 +6,9 @@
  * Capability implementations may add their own typed state and operations.
  */
 export interface MajikSKUCapability<TConfig = unknown, TKey extends string = string> {
+  /** Stable, namespaced key used to identify this capability. */
   readonly key: TKey;
+  /** Optional settings used to configure the capability. */
   readonly config?: TConfig;
 }
 

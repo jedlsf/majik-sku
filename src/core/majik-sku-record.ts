@@ -18,8 +18,10 @@ export class MajikSKURecord<
   TSettings extends MajikSKUSettings = MajikSKUSettings,
   TId extends string = string
 > extends MajikSKU<TMetadata, TSettings, TId> {
+  /** Runtime type marker written into the common JSON projection. */
   override readonly __type: string = "MajikSKU";
 
+  /** Create a concrete record from a fully populated initialization object. */
   constructor(init: MajikSKUInit<TMetadata, TSettings, TId>) {
     super(init);
   }
