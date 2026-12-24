@@ -2,7 +2,7 @@
 
 > A reusable, strongly typed SKU-domain foundation for the Majik ecosystem.
 
-**Status:** Phase 0 merged; Phase 1 core hardening in progress  
+**Status:** Phase 0 merged; Phase 1 core hardening in progress (PR #4 validation contract under review)  
 **Package:** @thezelijah/majik-sku  
 **Repository:** https://github.com/jedlsf/majik-sku
 
@@ -119,6 +119,10 @@ Capability subfolders are future extension points and should be introduced only 
 MajikSKU owns identity, name/slug, common SKU/category/type/description/photos, common status/visibility/restrictions, timestamps, shared validation, and base JSON projection.
 
 It does not own SKU ID generation, SRP/rates/billing cycles/pricing strategies, inventory/warehouse stock, COGS/COS/ledger/tax calculations, revenue/profit/MRR/ARR/runway/cashflow engines, capacity plans, ticket allocation, or order/payment/subscription/event/workflow state machines.
+
+## Validation contract
+
+Base validation returns an immutable `MajikSKUValidationResult` with ordered issues carrying stable namespaced codes, field paths, and messages. Subclasses override `validateSelf()` and combine their own result after `super.validateSelf()`. `assertValid()` is the explicit throwing boundary and retains the complete result in `MajikSKUValidationError`. The base constructor validates only base-owned invariants and never invokes subclass validation during construction.
 
 ## Serialization and mutability contract
 

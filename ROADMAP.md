@@ -1,6 +1,6 @@
 # MajikSKU — Roadmap
 
-This roadmap separates the reusable domain foundation from optional capabilities and downstream migrations. Phase 0 and the initial Phase 1 hardening work are merged; Phase 1 remains open for its final contract and release checks.
+This roadmap separates the reusable domain foundation from optional capabilities and downstream migrations. Phase 0 and PRs #2–#3 are merged. Phase 1 remains open for validation contract review and final release checks.
 
 ## Phase 0 — Repository foundation (merged)
 
@@ -16,15 +16,22 @@ This roadmap separates the reusable domain foundation from optional capabilities
 
 **Merged:** PR #2 establishes shared validation, hostile-input-safe utility guards, and generic typing.
 
-**Included in PR #3 (pending review):**
+**Merged in PR #3:**
 - Add baseSchemaVersion 1 and expose MAJIK_SKU_BASE_SCHEMA_VERSION.
 - Define the live mutable metadata/settings contract and readonly base projection.
 - Keep nested domain values reference-preserving and leave subclass serialization/deserialization domain-owned.
 - Add runtime and compile-time coverage for the serialization/mutation boundary.
 
+**Included in PR #4 (under review):**
+- Define stable, namespaced validation issue codes.
+- Add immutable validation results and ordered result aggregation.
+- Replace boolean validation with result-returning `validateBase()` / `validateSelf()`.
+- Add explicit `assertValid()` and structured error payloads.
+- Preserve constructor safety by validating base fields without virtual dispatch.
+
 **Still open before Phase 1 can close:**
-- Define stable validation issue codes.
 - Ensure emitted declarations expose no any.
+- Confirm all new runtime and type tests pass in a local dependency-capable checkout.
 - Confirm ESM exports and package build using the configured toolchain.
 - Complete clean dependency installation and the full npm run check locally.
 

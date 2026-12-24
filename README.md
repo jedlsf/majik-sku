@@ -4,7 +4,7 @@
 
 MajikSKU provides a shared abstract root for catalogued entities such as products, services, and subscriptions. It standardizes identity, common metadata, settings, lifecycle operations, validation, and shared serialization—without forcing every SKU to inherit inventory, billing, finance, or ticketing behavior.
 
-> **Development status:** Phase 0 foundation and initial Phase 1 hardening are merged; versioned base serialization and mutability contracts are in PR #3. The API remains pre-1.0. The API is pre-1.0 and may introduce breaking changes.
+> **Development status:** Phase 0 foundation and PRs #2–#3 are merged. PR #4 introduces structured validation results and stable issue codes. The API remains pre-1.0 and may introduce breaking changes.
 
 ## Why MajikSKU?
 
@@ -33,6 +33,35 @@ The shared base projection includes MAJIK_SKU_BASE_SCHEMA_VERSION (currently 1),
 Live MajikSKU instances intentionally keep metadata and settings mutable so subclasses can maintain domain-specific state. Common setters update last_update, but direct metadata/settings mutations do not automatically validate or update timestamps; call validateSelf() when validation is needed and have subclasses manage timestamps for their own direct mutations.
 
 toBaseJSON() returns a fresh, frozen outer object with a recursively readonly TypeScript view. Its metadata and settings values are intentionally shared references, not deep clones or deep-frozen snapshots. Treat nested values in the projection as read-only. The base does not transform nested values, including future MajikMoney values.
+
+## Validation
+
+`validateBase()` returns a `MajikSKUValidationResult` for the shared root invariants. `validateSelf()` is the subclass extension point and returns the same result type. Each issue contains a stable `code`, a `field` path, and a human-readable `message`.
+
+~~~ts
+const result = sku.validateSelf();
+
+if (!result.valid) {
+  for (const issue of result.issues) {
+    console.error(issue.code, issue.field, issue.message);
+  }
+}
+
+// Throws MajikSKUValidationError with the complete result when invalid.
+sku.assertValid();
+~~~
+
+Subclasses combine their own checks with the base result in base-first order:
+
+~~~ts
+override validateSelf(): MajikSKUValidationResult {
+  const base = super.validateSelf();
+  const domain = new MajikSKUValidationResult(domainIssues);
+  return MajikSKUValidationResult.combine(base, domain);
+}
+~~~
+
+The base constructor validates only root-owned fields and never calls subclass overrides. Validation methods run on demand after subclass initialization. The previous boolean return and `throwError` parameter are removed as a pre-1.0 breaking change.
 
 ## Installation
 
@@ -123,6 +152,8 @@ Vitest unit tests live in tests/unit. Compile-time generic assertions live in te
 - [Roadmap](./ROADMAP.md)
 - [Design specification](./docs/superpowers/specs/2026-12-24-majik-sku-design.md)
 - [Initial foundation plan](./docs/superpowers/plans/2026-12-24-majik-sku-foundation.md)\n- [Core hardening plan](./docs/superpowers/plans/2026-12-24-majik-sku-core-hardening.md)
+- [Validation design](./docs/superpowers/specs/2026-12-24-majik-sku-validation-design.md)
+- [Validation implementation plan](./docs/superpowers/plans/2026-12-24-majik-sku-validation-plan.md)
 
 ## Engineering principles
 

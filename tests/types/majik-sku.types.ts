@@ -1,10 +1,14 @@
 import {
+  MAJIK_SKU_VALIDATION_CODES,
   MajikSKU,
+  MajikSKUValidationResult,
   isValidISODateString,
   type Brand,
   type MajikSKUBaseMetadata,
   type MajikSKUInit,
-  type MajikSKUSettings
+  type MajikSKUSettings,
+  type MajikSKUValidationCode,
+  type MajikSKUValidationIssue
 } from "../../src/index.js";
 
 type State = "draft" | "active";
@@ -65,6 +69,17 @@ const chainedProduct: TypedProduct = typedProduct
   .setVisibility("public");
 const serialized = typedProduct.toBaseJSON();
 const serializedRegion: "global" | "local" = serialized.metadata.region;
+const baseValidation: MajikSKUValidationResult = typedProduct.validateBase();
+const selfValidation: MajikSKUValidationResult = typedProduct.validateSelf();
+const assertedProduct: TypedProduct = typedProduct.assertValid();
+const validationCode: "majik-sku.name.required" =
+  MAJIK_SKU_VALIDATION_CODES.nameRequired;
+const typedValidationCode: MajikSKUValidationCode = validationCode;
+const validationIssue: MajikSKUValidationIssue = {
+  code: typedValidationCode,
+  field: "name",
+  message: "must be a non-empty string"
+};
 const baseSchemaVersion: 1 = serialized.baseSchemaVersion;
 
 // @ts-expect-error: the base projection is readonly at the top level.
@@ -101,6 +116,11 @@ void id;
 void chainedProduct;
 void serializedRegion;
 void baseSchemaVersion;
+void baseValidation;
+void selfValidation;
+void assertedProduct;
+void validationCode;
+void validationIssue;
 void serialized;
 void dateGuardResult;
 void invalidId;
