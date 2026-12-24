@@ -1,4 +1,4 @@
-# MajikSKU CLI README
+# MajikSKU CLI Status and Development Commands
 
 ## Does MajikSKU include a command-line tool?
 

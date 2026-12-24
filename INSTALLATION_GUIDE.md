@@ -172,7 +172,7 @@ class ProductSKU extends MajikSKU<ProductMetadata, ProductSettings, string> {
     const domain = new MajikSKUValidationResult(
       invalidStock
         ? [{
-            code: "majik.product.stock.invalid",
+            code: "product.stock.invalid",
             field: "metadata.stock",
             message: "must be a non-negative integer or null"
           }]
@@ -223,12 +223,12 @@ import {
 } from "@thezelijah/majik-sku/capabilities";
 
 interface InventoryCapability
-  extends MajikSKUCapability<{ warehouseId: string }, "majik.product.inventory"> {
+  extends MajikSKUCapability<{ warehouseId: string }, "example.product.inventory"> {
   readonly availableUnits: number;
 }
 
 const inventory: InventoryCapability = {
-  key: "majik.product.inventory",
+  key: "example.product.inventory",
   config: { warehouseId: "warehouse-001" },
   availableUnits: 42
 };
@@ -236,14 +236,14 @@ const inventory: InventoryCapability = {
 const capabilities = new MajikSKUCapabilityRegistry<InventoryCapability>();
 capabilities.register(inventory);
 
-const currentInventory = capabilities.get("majik.product.inventory");
+const currentInventory = capabilities.get("example.product.inventory");
 
 if (currentInventory) {
   console.log(currentInventory.availableUnits);
 }
 ~~~
 
-A key must be a non-empty, trimmed string. Duplicate keys are rejected. The registry stores the original capability objects; it does not manage the lifecycle or validate the data inside them.
+A key must be an own, non-empty, trimmed data property of no more than 128 characters. Duplicate keys are rejected. The registry applies bounded-data checks to an optional `config` value, but stores the original capability object and does not validate the domain-specific meaning of its fields.
 
 ## 8. Serialize a SKU
 
@@ -252,9 +252,11 @@ const object = backpack.toJSON();
 const jsonText = backpack.serialize(2);
 ~~~
 
-`toJSON()` returns the common SKU fields. `serialize()` converts that JSON projection to text. A subclass can override `toJSON()` to add domain-specific data.
+The inherited `toJSON()` validates the common/base fields and returns a bounded projection of own enumerable data properties. It avoids nested getters and custom `toJSON()` hooks. A subclass can override `toJSON()` to add domain-specific data; treat that override as trusted application code.
 
-`toBaseJSON()` returns a new, frozen outer object. Its `metadata` and `settings` properties still refer to the live objects held by the SKU. The returned TypeScript view is readonly, but nested data is not cloned or deep-frozen.
+`serialize()` runs full SKU validation, including subclass validation, then safely serializes the `toJSON()` result. Unsupported values, accessors, cycles, excessive nesting/property counts, and payloads above the configured limit are rejected.
+
+`toBaseJSON()` returns a new, frozen outer object. Its `metadata` and `settings` properties still refer to the live objects held by the SKU. It is a live-reference view, not the safe serialization boundary. The returned TypeScript view is readonly, but nested data is not cloned or deep-frozen.
 
 ## 9. Work with money
 

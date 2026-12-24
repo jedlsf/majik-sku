@@ -1,9 +1,9 @@
 {
   "name": "@thezelijah/majik-sku",
   "version": "0.1.0",
-  "description": "An extensible, strongly typed SKU-domain foundation for the Majik ecosystem.",
+  "description": "A TypeScript foundation for extensible SKU records, with typed metadata, lifecycle controls, validation, and bounded JSON serialization.",
   "license": "Apache-2.0",
-  "author": "Majikah Solutions OPC",
+  "author": "Zelijah",
   "type": "module",
   "sideEffects": false,
   "main": "./dist/index.js",
@@ -41,12 +41,15 @@
   },
   "homepage": "https://github.com/jedlsf/majik-sku#readme",
   "keywords": [
-    "majik",
     "majik-sku",
     "sku",
     "catalog",
     "domain-model",
-    "typescript"
+    "typescript",
+    "product-catalog",
+    "sku-model",
+    "validation",
+    "safe-serialization"
   ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
