@@ -16,7 +16,7 @@ This roadmap separates the reusable domain foundation from optional capabilities
 
 **Merged:** PR #2 establishes shared validation, hostile-input-safe utility guards, and generic typing.
 
-**Implemented in this phase's serialization work:**
+**Included in PR #3 (pending review):**
 - Add baseSchemaVersion 1 and expose MAJIK_SKU_BASE_SCHEMA_VERSION.
 - Define the live mutable metadata/settings contract and readonly base projection.
 - Keep nested domain values reference-preserving and leave subclass serialization/deserialization domain-owned.

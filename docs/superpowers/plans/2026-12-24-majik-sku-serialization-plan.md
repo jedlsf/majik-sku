@@ -52,8 +52,8 @@
 - [x] Run the focused test and observe the expected failure before implementation (2/2 runtime checks failed for the missing version marker and missing freeze).
 - [x] Add runtime tests proving live metadata/settings remain mutable and the nested live objects are not frozen by serialization.
 - [x] Add type assertions proving top-level fields and nested metadata/settings fields on the projection are readonly.
-- [ ] Implement the public constant, readonly contract, recursive readonly projection type, and frozen outer result.
-- [ ] Run focused runtime tests and TypeScript typecheck.
+- [x] Implement the public constant, readonly contract, recursive readonly projection type, and frozen outer result.
+- [x] Run focused runtime tests and TypeScript typecheck in the reconstructed sandbox mirror (Node 22.16.0; TypeScript 5.8.3; 3/3 targeted runtime tests and the type fixture passed). The repository's configured Vitest/TypeScript 7.1.2 toolchain remains unrun.
 
 ### Task 2: Document the serialization and mutation contract
 
@@ -74,7 +74,7 @@
 - [x] Document the base schema version and subclass-owned schema evolution/deserialization policy.
 - [x] Document the shallow-reference behavior and direct-mutation timestamp/validation caveat.
 - [x] Update ROADMAP.md and CHECKLIST.md to show completed serialization/mutability work and retain unfinished Phase 1 items as open.
-- [ ] Run a documentation consistency review and confirm no CI or dependency changes.
+- [x] Run a documentation consistency review and confirm no CI or dependency changes. The branch diff changes no package manifest/lockfile or workflow files.
 
 ## Final verification
 
@@ -82,6 +82,6 @@
 - [ ] Run npm test.
 - [ ] Run npm run build.
 - [ ] Run npm run check.
-- [ ] Review emitted declarations for accidental any and verify the root/focused ESM exports.
-- [ ] Inspect the complete diff and confirm no CI workflow or runtime dependency was added.
+- [x] Review generated declarations in the reconstructed mirror: no any found; root/focused declarations expose MAJIK_SKU_BASE_SCHEMA_VERSION and the literal baseSchemaVersion type.
+- [x] Inspect the complete GitHub compare diff and repository tree; no CI workflow or runtime dependency was added.
 - [ ] Mark this plan's tasks complete only after the relevant verification is observed.
