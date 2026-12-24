@@ -48,10 +48,10 @@
 - Define a recursive DeepReadonly<T> type for the metadata/settings projection.
 - toBaseJSON(): MajikSKUBaseJSON<TMetadata, TSettings, TId> returns a frozen outer projection whose metadata/settings references are unchanged.
 
-- [ ] Add a runtime test asserting the version marker, fresh outer object, frozen outer object, and unchanged metadata/settings references.
-- [ ] Run the focused test and observe the expected failure before implementation.
-- [ ] Add runtime tests proving live metadata/settings remain mutable and the nested live objects are not frozen by serialization.
-- [ ] Add type assertions proving top-level fields and nested metadata/settings fields on the projection are readonly.
+- [x] Add a runtime test asserting the version marker, fresh outer object, frozen outer object, and unchanged metadata/settings references.
+- [x] Run the focused test and observe the expected failure before implementation (2/2 runtime checks failed for the missing version marker and missing freeze).
+- [x] Add runtime tests proving live metadata/settings remain mutable and the nested live objects are not frozen by serialization.
+- [x] Add type assertions proving top-level fields and nested metadata/settings fields on the projection are readonly.
 - [ ] Implement the public constant, readonly contract, recursive readonly projection type, and frozen outer result.
 - [ ] Run focused runtime tests and TypeScript typecheck.
 
@@ -71,9 +71,9 @@
 - README explains the live-mutable versus projected-readonly distinction.
 - ROADMAP and CHECKLIST mark only work included and verified by this phase.
 
-- [ ] Document the base schema version and subclass-owned schema evolution/deserialization policy.
-- [ ] Document the shallow-reference behavior and direct-mutation timestamp/validation caveat.
-- [ ] Update ROADMAP.md and CHECKLIST.md to show completed serialization/mutability work and retain unfinished Phase 1 items as open.
+- [x] Document the base schema version and subclass-owned schema evolution/deserialization policy.
+- [x] Document the shallow-reference behavior and direct-mutation timestamp/validation caveat.
+- [x] Update ROADMAP.md and CHECKLIST.md to show completed serialization/mutability work and retain unfinished Phase 1 items as open.
 - [ ] Run a documentation consistency review and confirm no CI or dependency changes.
 
 ## Final verification

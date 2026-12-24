@@ -1,6 +1,6 @@
 # MajikSKU Base Serialization and Mutability — Design Specification
 
-**Status:** Selected for implementation
+**Status:** Implemented in PR #3; awaiting merge
 **Date:** 2026-12-24
 **Repository:** https://github.com/jedlsf/majik-sku
 

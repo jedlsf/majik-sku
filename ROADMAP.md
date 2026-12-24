@@ -1,6 +1,6 @@
 # MajikSKU — Roadmap
 
-This roadmap separates the reusable domain foundation from optional capabilities and downstream migrations. Phase 0 is merged; Phase 1 is the current work.
+This roadmap separates the reusable domain foundation from optional capabilities and downstream migrations. Phase 0 and the initial Phase 1 hardening work are merged; Phase 1 remains open for its final contract and release checks.
 
 ## Phase 0 — Repository foundation (merged)
 
@@ -14,17 +14,19 @@ This roadmap separates the reusable domain foundation from optional capabilities
 
 ## Phase 1 — Core contract hardening
 
-**This PR covers the validation, utility, and generic typing portion of this phase.**
+**Merged:** PR #2 establishes shared validation, hostile-input-safe utility guards, and generic typing.
 
-- Validate required and optional base metadata/settings through one shared collector.
-- Validate optional SKU, description, photo, status, visibility, and system restriction fields.
-- Make date and record guards safe for unknown runtime inputs, including revoked proxies and sparse photo arrays.
-- Prove branded ID and fluent subclass typing.
-- Establish MajikMoney as the sole monetary abstraction for future money-aware capabilities.
-- Review mutability and readonly guarantees.
-- Define validation issue codes and serialization versioning.
-- Ensure declarations expose no any.
-- Confirm ESM exports and package build.
+**Implemented in this phase's serialization work:**
+- Add baseSchemaVersion 1 and expose MAJIK_SKU_BASE_SCHEMA_VERSION.
+- Define the live mutable metadata/settings contract and readonly base projection.
+- Keep nested domain values reference-preserving and leave subclass serialization/deserialization domain-owned.
+- Add runtime and compile-time coverage for the serialization/mutation boundary.
+
+**Still open before Phase 1 can close:**
+- Define stable validation issue codes.
+- Ensure emitted declarations expose no any.
+- Confirm ESM exports and package build using the configured toolchain.
+- Complete clean dependency installation and the full npm run check locally.
 
 ## Phase 2 — MajikProduct integration
 

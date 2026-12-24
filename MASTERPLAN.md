@@ -26,7 +26,7 @@ These are capability domains and integration targets, not promises that the abst
 4. **DRY, not forced reuse:** share code only where behavior and invariants are genuinely the same.
 5. **No implicit escape hatches:** no any, unchecked generic widening, or opaque public payloads where typed contracts are practical.
 6. **Deterministic public API:** consumers use root facades, not internal paths.
-7. **Domain-owned serialization:** base fields are shared; subclasses serialize their own values.
+7. **Versioned, domain-owned serialization:** the shared base envelope carries baseSchemaVersion 1; subclasses own their domain-specific payload versioning, migration, and deserialization.
 8. **Domain-owned IDs:** base accepts IDs and makes no prefix/allocation assumptions.
 9. **Breaking changes before 1.0 are acceptable.**
 10. **Test runtime and type behavior:** Vitest for behavior, TypeScript for generic contracts.
@@ -119,6 +119,14 @@ Capability subfolders are future extension points and should be introduced only 
 MajikSKU owns identity, name/slug, common SKU/category/type/description/photos, common status/visibility/restrictions, timestamps, shared validation, and base JSON projection.
 
 It does not own SKU ID generation, SRP/rates/billing cycles/pricing strategies, inventory/warehouse stock, COGS/COS/ledger/tax calculations, revenue/profit/MRR/ARR/runway/cashflow engines, capacity plans, ticket allocation, or order/payment/subscription/event/workflow state machines.
+
+## Serialization and mutability contract
+
+The common base projection exposes MAJIK_SKU_BASE_SCHEMA_VERSION (currently 1) as baseSchemaVersion. This marker versions the shared MajikSKU envelope, not a concrete product, service, or subscription payload. Concrete classes own domain-specific schema versions and parsers.
+
+The live MajikSKU instance keeps metadata and settings mutable. Common setters update last_update; direct metadata/settings mutations do not automatically validate or update timestamps. Call validateSelf() when validation is required, and let concrete domains manage timestamps for direct domain-state changes.
+
+toBaseJSON() returns a new frozen outer object with a recursively readonly TypeScript view. It intentionally shares the instance's metadata and settings references: the base does not deep-clone, deep-freeze, or transform generic nested values. Consumers must treat nested values in the projection as read-only. This preserves rich domain values and avoids changing types such as MajikMoney.
 
 ## Extensibility example
 

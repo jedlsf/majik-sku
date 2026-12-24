@@ -4,7 +4,7 @@
 
 MajikSKU provides a shared abstract root for catalogued entities such as products, services, and subscriptions. It standardizes identity, common metadata, settings, lifecycle operations, validation, and shared serialization—without forcing every SKU to inherit inventory, billing, finance, or ticketing behavior.
 
-> **Development status:** Phase 0 foundation merged; Phase 1 core hardening is in progress. The API is pre-1.0 and may introduce breaking changes.
+> **Development status:** Phase 0 foundation and initial Phase 1 hardening are merged; versioned base serialization and mutability contracts are being added. The API remains pre-1.0. The API is pre-1.0 and may introduce breaking changes.
 
 ## Why MajikSKU?
 
@@ -25,6 +25,14 @@ The architecture is intended to support future extensions for product/service ma
                 \                 |                 /
                  +-------- Optional capabilities --+
 ~~~
+
+## Serialization and mutability
+
+The shared base projection includes MAJIK_SKU_BASE_SCHEMA_VERSION (currently 1), exposed as baseSchemaVersion by toBaseJSON(). This version identifies the common MajikSKU envelope only; concrete SKU types own their domain-specific schema versions, migrations, and deserialization.
+
+Live MajikSKU instances intentionally keep metadata and settings mutable so subclasses can maintain domain-specific state. Common setters update last_update, but direct metadata/settings mutations do not automatically validate or update timestamps; call validateSelf() when validation is needed and have subclasses manage timestamps for their own direct mutations.
+
+toBaseJSON() returns a fresh, frozen outer object with a recursively readonly TypeScript view. Its metadata and settings values are intentionally shared references, not deep clones or deep-frozen snapshots. Treat nested values in the projection as read-only. The base does not transform nested values, including future MajikMoney values.
 
 ## Installation
 

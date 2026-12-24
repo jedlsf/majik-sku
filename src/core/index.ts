@@ -1,4 +1,5 @@
 export { MajikSKU } from "./majik-sku.js";
+export { MAJIK_SKU_BASE_SCHEMA_VERSION } from "./contracts/index.js";
 export type {
   MajikSKUBaseJSON,
   MajikSKUBaseMetadata,

@@ -77,7 +77,13 @@ The base receives an ID; it does not mint one. Concrete domains retain their own
 
 ## Serialization policy
 
-toBaseJSON() returns only the common serialized shape. A subclass adds domain-specific top-level fields and applies its own serialization rules. The base does not transform money or other external values.
+toBaseJSON() returns the common serialized shape with baseSchemaVersion 1, exposed through MAJIK_SKU_BASE_SCHEMA_VERSION. This marker versions only the shared base envelope. A subclass adds domain-specific fields and owns its domain schema version, migration, and deserialization. The base does not transform MajikMoney or other rich external values.
+
+The base projection is a fresh frozen outer object with a recursively readonly TypeScript view. Its metadata and settings references are shared with the live instance; the root does not deep-clone or deep-freeze arbitrary nested values.
+
+## Mutability policy
+
+Live metadata and settings remain intentionally mutable for domain extensibility. Common setters update last_update. Direct metadata/settings mutations do not automatically update timestamps or run validation; call validateSelf() when validation is required, and let subclasses manage timestamps for direct domain-state changes.
 
 ## Money policy
 
