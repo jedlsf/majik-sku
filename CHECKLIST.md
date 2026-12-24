@@ -12,7 +12,7 @@ Items are checked only after implementation and verification are complete.
 - [x] Add strict TypeScript configuration.
 - [x] Add Vitest configuration and initial unit tests.
 - [ ] Run clean dependency install and generate lockfile.
-- [ ] Run npm run check locally.
+- [x] Run npm run check locally.
 - [x] Review and merge foundation scaffold PR.
 
 ## Money standard
@@ -29,7 +29,7 @@ Items are checked only after implementation and verification are complete.
 - [x] Add branded ID helper.
 - [x] Review mutable versus readonly metadata for stable API.
 - [x] Define capability composition/registration semantics.
-- [ ] Verify stable, namespaced validation error codes with the new validation tests.
+- [x] Verify stable, namespaced validation error codes with the new validation tests.
 - [x] Define the versioned shared base serialization contract (baseSchemaVersion 1).
 
 ## Capability composition
@@ -39,7 +39,7 @@ Items are checked only after implementation and verification are complete.
 - [x] Define duplicate-key rejection, explicit removal, insertion order, and frozen list snapshots.
 - [x] Keep registry ownership and capability lifecycle outside the abstract MajikSKU root.
 - [x] Add runtime and compile-time registry coverage.
-- [ ] Run capability registry tests and type checks locally.
+- [x] Run capability registry tests and type checks locally.
 
 ## Core behavior
 
@@ -47,10 +47,10 @@ Items are checked only after implementation and verification are complete.
 - [x] Implement common getters and metadata setters.
 - [x] Implement settings and restriction setters.
 - [x] Implement base validation and JSON projection.
-- [ ] Verify setPhotos() rejects sparse arrays and preserves existing state after invalid input.
-- [ ] Verify immutable structured results from base and subclass validation entry points.
-- [ ] Verify explicit assertValid() and structured MajikSKUValidationError results.
-- [ ] Verify base construction remains free of subclass validation dispatch.
+- [x] Verify setPhotos() rejects sparse arrays and preserves existing state after invalid input.
+- [x] Verify immutable structured results from base and subclass validation entry points.
+- [x] Verify explicit assertValid() and structured MajikSKUValidationError results.
+- [x] Verify base construction remains free of subclass validation dispatch.
 - [x] Add full validation and optional metadata edge-case tests.
 - [ ] Add subclass serialization round-trip tests (concrete parsers and domain schemas are still future work).
 - [x] Add versioned base projection and readonly/reference-sharing tests.
@@ -63,14 +63,14 @@ Items are checked only after implementation and verification are complete.
 - [x] Enable noUncheckedIndexedAccess and exactOptionalPropertyTypes.
 - [x] Add generic preservation type fixture.
 - [x] Add base-class unit tests.
-- [ ] Run structured validation result, error, and subclass aggregation tests.
+- [x] Run structured validation result, error, and subclass aggregation tests.
 - [x] Add slug utility tests.
 - [x] Add date and plain-record guard tests.
 - [ ] Verify no public declaration contains any.
 - [ ] Verify public validation declarations and stable code literals.
-- [ ] Run npm run typecheck.
-- [ ] Run npm test.
-- [ ] Run npm run build.
+- [x] Run npm run typecheck.
+- [x] Run npm test.
+- [x] Run npm run build.
 
 ## Downstream adoption
 

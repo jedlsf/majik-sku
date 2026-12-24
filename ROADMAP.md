@@ -1,6 +1,6 @@
 # MajikSKU — Roadmap
 
-This roadmap separates the reusable domain foundation from optional capabilities and downstream migrations. PRs #1–#4 are merged; PR #5 establishes the first explicit capability-composition contract.
+This roadmap separates the reusable domain foundation from optional capabilities and downstream migrations. PRs #1–#6 are merged; PR #7 hardens base validation against accessors and hostile property-descriptor traps.
 
 ## Phase 0 — Repository foundation (merged)
 
@@ -36,16 +36,21 @@ This roadmap separates the reusable domain foundation from optional capabilities
 - Define duplicate-key, lookup, removal, insertion-order, and snapshot semantics.
 - Keep capability ownership, state, validation, lifecycle, and serialization in concrete domains.
 
-**Core consistency fix in PR #6:**
+**Merged in PR #6:**
 - Make setPhotos() reject sparse/non-string entries consistently with constructor validation.
 - Preserve the existing photo array when setter validation fails.
 
+**Added in PR #7:**
+- Read plain-record fields through own data descriptors instead of invoking getters.
+- Convert throwing property-descriptor traps and revoked photo-array proxies into structured validation issues.
+
+**User-confirmed verification after PR #6:**
+- Focused MajikSKU tests pass.
+- npm run typecheck, npm test, npm run build, and npm run check pass.
+
 **Still open before Phase 1 can close:**
-- Verify the new capability registry runtime and compile-time tests locally.
-- Confirm emitted declarations expose no any.
-- Confirm all runtime and type tests pass in a local dependency-capable checkout.
-- Confirm ESM exports and package build using the configured toolchain.
-- Complete clean dependency installation and the full npm run check locally.
+- Inspect emitted declarations for accidental any and verify the published package export surface.
+- Confirm a clean dependency installation and lockfile reproducibility.
 
 ## Phase 2 — MajikProduct integration
 
