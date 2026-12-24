@@ -10,14 +10,36 @@
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "exports": {
-    ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" },
-    "./majik-sku": { "types": "./dist/majik-sku.d.ts", "import": "./dist/majik-sku.js" }
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./majik-sku": {
+      "types": "./dist/majik-sku.d.ts",
+      "import": "./dist/majik-sku.js"
+    }
   },
-  "files": ["dist", "README.md", "LICENSE"],
-  "repository": { "type": "git", "url": "git+https://github.com/jedlsf/majik-sku.git" },
-  "bugs": { "url": "https://github.com/jedlsf/majik-sku/issues" },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jedlsf/majik-sku.git"
+  },
+  "bugs": {
+    "url": "https://github.com/jedlsf/majik-sku/issues"
+  },
   "homepage": "https://github.com/jedlsf/majik-sku#readme",
-  "keywords": ["majik", "majik-sku", "sku", "catalog", "domain-model", "typescript"],
+  "keywords": [
+    "majik",
+    "majik-sku",
+    "sku",
+    "catalog",
+    "domain-model",
+    "typescript"
+  ],
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit -p tsconfig.json",
@@ -25,5 +47,11 @@
     "test:watch": "vitest",
     "check": "npm run typecheck && npm test && npm run build"
   },
-  "devDependencies": { "typescript": "^7.1.2", "vitest": "^5.1.2" }
+  "devDependencies": {
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@thezelijah/majik-money": "^2.2.0"
+  }
 }
