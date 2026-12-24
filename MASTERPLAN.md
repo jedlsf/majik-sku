@@ -98,7 +98,8 @@ majik-sku/
 │   │   ├── utils/
 │   │   ├── validation/
 │   │   ├── index.ts
-│   │   └── majik-sku.ts
+│   │   ├── majik-sku.ts
+│   │   └── majik-sku-record.ts
 │   ├── index.ts
 │   └── majik-sku.ts
 ├── tests/
