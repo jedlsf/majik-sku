@@ -1,0 +1,154 @@
+# MajikSKU — Masterplan
+
+> A reusable, strongly typed SKU-domain foundation for the Majik ecosystem.
+
+**Status:** Foundation scaffold  
+**Package:** @thezelijah/majik-sku  
+**Repository:** https://github.com/jedlsf/majik-sku
+
+## Vision
+
+MajikSKU is the common domain foundation for catalogued offerings and SKU-addressable entities. It standardizes identity, description, classification, validation, and shared serialization while allowing each business domain to extend metadata and behavior.
+
+The goal is not to make every object behave like a product. Products, services, subscriptions, tickets, licenses, packages, and memberships may share catalog identity without sharing inventory, pricing, billing, capacity, or lifecycle rules.
+
+## Intended ecosystem coverage
+
+The foundation should enable domain extensions for product/service management, subscription and membership modeling, pricing engines, inventory and stock tracking, COGS/COS, revenue/profit/runway/cashflow, capacity and supply planning, ticket/admission management, bundles/entitlements, and business workflows.
+
+These are capability domains and integration targets, not promises that the abstract root implements every engine.
+
+## Core principles
+
+1. **One identity contract:** identifier, name, slug, timestamps, metadata, and settings.
+2. **Generic by default:** TMetadata, TSettings, and TId retain their concrete types.
+3. **Composition over a bloated base:** universal behavior only; optional domains stay separate.
+4. **DRY, not forced reuse:** share code only where behavior and invariants are genuinely the same.
+5. **No implicit escape hatches:** no any, unchecked generic widening, or opaque public payloads where typed contracts are practical.
+6. **Deterministic public API:** consumers use root facades, not internal paths.
+7. **Domain-owned serialization:** base fields are shared; subclasses serialize their own values.
+8. **Domain-owned IDs:** base accepts IDs and makes no prefix/allocation assumptions.
+9. **Breaking changes before 1.0 are acceptable.**
+10. **Test runtime and type behavior:** Vitest for behavior, TypeScript for generic contracts.
+
+## Architecture
+
+~~~text
+MajikSKU<TMetadata, TSettings, TId>
+  ├── shared identity and lifecycle
+  ├── shared metadata and settings
+  ├── common setters and validation
+  └── base JSON shape
+
+Concrete domains
+  ├── MajikProduct       -> inventory, COGS, product pricing
+  ├── MajikService       -> capacity, COS, service pricing
+  ├── MajikSubscription  -> billing, trials, MRR, ARR
+  └── future SKU types   -> their own domain invariants
+
+Composable capability families
+  ├── pricing
+  ├── inventory
+  ├── cost and finance
+  ├── cashflow and runway
+  ├── capacity and supply
+  ├── ticketing and admission
+  ├── entitlements and tracking
+  └── business workflows
+~~~
+
+Inheritance establishes identity and common catalog behavior. Capabilities add optional behavior without coupling unrelated domains.
+
+## Full target folder structure
+
+~~~text
+majik-sku/
+├── .github/pull_request_template.md
+├── docs/superpowers/
+│   ├── specs/
+│   └── plans/
+├── src/
+│   ├── core/
+│   │   ├── capabilities/
+│   │   │   ├── pricing/       # future
+│   │   │   ├── inventory/    # future
+│   │   │   ├── finance/      # future
+│   │   │   ├── cashflow/     # future
+│   │   │   ├── costs/        # future
+│   │   │   ├── capacity/     # future
+│   │   │   ├── ticketing/    # future
+│   │   │   ├── tracking/     # future
+│   │   │   ├── workflows/    # future
+│   │   │   └── index.ts
+│   │   ├── contracts/
+│   │   ├── metadata/
+│   │   ├── serialization/
+│   │   ├── settings/
+│   │   ├── types/
+│   │   ├── utils/
+│   │   ├── validation/
+│   │   ├── index.ts
+│   │   └── majik-sku.ts
+│   ├── index.ts
+│   └── majik-sku.ts
+├── tests/
+│   ├── fixtures/
+│   ├── types/
+│   └── unit/
+├── MASTERPLAN.md
+├── CHECKLIST.md
+├── README.md
+├── ROADMAP.md
+├── LICENSE
+├── package.json
+├── tsconfig.json
+├── tsconfig.build.json
+└── vitest.config.ts
+~~~
+
+Capability subfolders are future extension points and should be introduced only with defined contracts and meaningful tests. All core implementation stays under src/core; root source files are facades only.
+
+## Root responsibilities
+
+MajikSKU owns identity, name/slug, common SKU/category/type/description/photos, common status/visibility/restrictions, timestamps, shared validation, and base JSON projection.
+
+It does not own SKU ID generation, SRP/rates/billing cycles/pricing strategies, inventory/warehouse stock, COGS/COS/ledger/tax calculations, revenue/profit/MRR/ARR/runway/cashflow engines, capacity plans, ticket allocation, or order/payment/subscription/event/workflow state machines.
+
+## Extensibility example
+
+~~~ts
+interface ProductMetadata extends MajikSKUBaseMetadata<"physical" | "digital"> {
+  inventory: { stock: number | null; warehouseId?: string };
+  attributes: Readonly<Record<string, string>>;
+}
+~~~
+
+Concrete classes extend MajikSKU<ProductMetadata, ProductSettings, ProductId>. Public methods preserve subclass metadata, settings, literal unions, and branded IDs.
+
+## Engineering standards
+
+- ESM-first with explicit public exports.
+- TypeScript strict mode, noImplicitAny, noUncheckedIndexedAccess, exactOptionalPropertyTypes.
+- No runtime dependencies unless justified by a core requirement.
+- Shared pure helpers under src/core/utils.
+- Cohesive modules and explicit barrels.
+- Vitest runtime tests and compile-time type fixtures.
+- No CI workflow in initialization; manual local verification is expected.
+- No consumer deep imports into internal src/core paths.
+
+## Implementation sequence
+
+1. Establish contracts, types, and package boundaries.
+2. Implement shared pure utilities.
+3. Implement the abstract root and common metadata/settings mutations.
+4. Standardize validation and base serialization.
+5. Add type and runtime test coverage.
+6. Finalize facades and package exports.
+7. Prepare migration guides for MajikProduct, MajikService, and MajikSubscription.
+8. Migrate each SDK independently and verify domain-specific behavior.
+9. Add optional capability families in separate testable work.
+10. Release stable 1.0 after initial consumers pass compatibility review.
+
+## Definition of done
+
+The foundation is ready for downstream adoption when the root builds independently, generics preserve subclass types, base serialization does not erase domain fields, tests pass, public facades are stable, and unrelated business logic has not leaked into the root.

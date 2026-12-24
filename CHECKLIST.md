@@ -1,0 +1,69 @@
+# MajikSKU — Engineering Checklist
+
+Items are checked only after implementation and verification are complete.
+
+## Repository initialization
+
+- [x] Create initial repository commit and feature branch.
+- [x] Establish src/index.ts and src/majik-sku.ts public facades.
+- [x] Place core implementation under src/core.
+- [x] Establish src/core/utils for shared helpers.
+- [x] Add README, masterplan, roadmap, design, plan, and PR template.
+- [x] Add strict TypeScript configuration.
+- [x] Add Vitest configuration and initial unit tests.
+- [ ] Run clean dependency install and generate lockfile.
+- [ ] Run npm run check locally.
+- [ ] Review and merge foundation scaffold PR.
+
+## Contracts and types
+
+- [x] Define generic metadata contract.
+- [x] Define generic settings contract.
+- [x] Define initialization and base JSON contracts.
+- [x] Add branded ID helper.
+- [ ] Review mutable versus readonly metadata for stable API.
+- [ ] Define capability composition/registration semantics.
+- [ ] Finalize validation error codes and serialization versioning.
+
+## Core behavior
+
+- [x] Implement abstract MajikSKU root.
+- [x] Implement common getters and metadata setters.
+- [x] Implement settings and restriction setters.
+- [x] Implement base validation and JSON projection.
+- [ ] Add full validation and optional metadata edge-case tests.
+- [ ] Add subclass serialization round-trip tests.
+- [ ] Decide mutation safety and readonly-view policy.
+- [ ] Add clock injection only if deterministic timestamp behavior requires it.
+
+## Type safety and tests
+
+- [x] Enable strict mode and noImplicitAny.
+- [x] Enable noUncheckedIndexedAccess and exactOptionalPropertyTypes.
+- [x] Add generic preservation type fixture.
+- [x] Add base-class unit tests.
+- [x] Add slug utility tests.
+- [ ] Add date and plain-record guard tests.
+- [ ] Verify no public declaration contains any.
+- [ ] Run npm run typecheck.
+- [ ] Run npm test.
+- [ ] Run npm run build.
+
+## Downstream adoption
+
+- [ ] Design and migrate MajikProduct; preserve ID, stock, COGS, pricing, finance.
+- [ ] Design and migrate MajikService; preserve ID, COS, capacity, rate, finance.
+- [ ] Design and migrate MajikSubscription; preserve ID, billing cycle, trial, MRR/ARR, COS, finance.
+- [ ] Add cross-SDK compatibility tests and migration documentation.
+
+## Capability roadmap
+
+- [ ] Pricing and price-book contracts.
+- [ ] Inventory and stock capabilities.
+- [ ] Cost/COGS/COS capabilities.
+- [ ] Finance and revenue modeling.
+- [ ] Cashflow and runway modeling.
+- [ ] Capacity and supply planning.
+- [ ] Ticketing and admission management.
+- [ ] Product/service/subscription tracking.
+- [ ] Workflow and lifecycle orchestration.
