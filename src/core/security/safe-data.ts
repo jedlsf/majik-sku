@@ -4,16 +4,52 @@ import { MAJIK_SKU_SECURITY_LIMITS, utf8ByteLength } from "./limits.js";
  * Create a bounded JSON projection using own data properties only.
  * Class instances are supported through inspectable own enumerable data.
  * Prototype methods/getters, private fields, and custom toJSON hooks are omitted.
+ *
+ * The compact JSON byte budget is accounted for during traversal, before
+ * constructing a potentially oversized serialized string.
  */
-export function createSafeDataProjection<TValue>(value: TValue, fieldName = "data"): TValue {
+export function createSafeDataProjection(value: unknown, fieldName = "data"): unknown {
   const ancestors = new WeakSet<object>();
+  let serializedBytes = 0;
+  const maximumBytes = MAJIK_SKU_SECURITY_LIMITS.aggregatePayloadBytes;
 
-  const project = (current: unknown, depth: number, path: string): unknown => {
-    if (current === null || typeof current === "string" || typeof current === "boolean" || typeof current === "undefined") {
+  const addBytes = (count: number, path: string): void => {
+    serializedBytes += count;
+    if (serializedBytes > maximumBytes) {
+      throw new TypeError(path + " exceeds the maximum aggregate payload size of " + maximumBytes + " UTF-8 bytes.");
+    }
+  };
+
+  const projectString = (value: string, path: string): string => {
+    // A JSON string token is never smaller than the raw UTF-8 string.
+    if (utf8ByteLength(value) + 2 > maximumBytes - serializedBytes) {
+      throw new TypeError(path + " exceeds the maximum aggregate payload size of " + maximumBytes + " UTF-8 bytes.");
+    }
+    const token = JSON.stringify(value);
+    if (typeof token !== "string") throw new TypeError(path + " could not be encoded as JSON.");
+    addBytes(utf8ByteLength(token), path);
+    return value;
+  };
+
+  const project = (current: unknown, depth: number, path: string, arrayElement = false): unknown => {
+    if (current === null) {
+      addBytes(4, path);
+      return null;
+    }
+    if (typeof current === "string") return projectString(current, path);
+    if (typeof current === "boolean") {
+      addBytes(current ? 4 : 5, path);
       return current;
+    }
+    if (typeof current === "undefined") {
+      if (arrayElement) addBytes(4, path); // JSON.stringify serializes array undefined as null.
+      return undefined;
     }
     if (typeof current === "number") {
       if (!Number.isFinite(current)) throw new TypeError(path + " must contain only finite numbers.");
+      const token = JSON.stringify(current);
+      if (typeof token !== "string") throw new TypeError(path + " could not be encoded as JSON.");
+      addBytes(token.length, path);
       return current;
     }
     if (typeof current !== "object") throw new TypeError(path + " contains an unsupported value.");
@@ -46,15 +82,27 @@ export function createSafeDataProjection<TValue>(value: TValue, fieldName = "dat
           throw new TypeError(path + " has an unreadable array length.");
         }
         const length = lengthDescriptor?.value;
-        if (typeof length !== "number" || !Number.isSafeInteger(length) || length < 0 || length > MAJIK_SKU_SECURITY_LIMITS.objectProperties) {
+        if (
+          typeof length !== "number" ||
+          !Number.isSafeInteger(length) ||
+          length < 0 ||
+          length > MAJIK_SKU_SECURITY_LIMITS.objectProperties
+        ) {
           throw new TypeError(path + " exceeds the maximum array entry count of " + MAJIK_SKU_SECURITY_LIMITS.objectProperties + ".");
         }
         if (Math.max(0, keys.length - 1) > MAJIK_SKU_SECURITY_LIMITS.objectProperties) {
           throw new TypeError(path + " exceeds the maximum object property count of " + MAJIK_SKU_SECURITY_LIMITS.objectProperties + ".");
         }
 
+        addBytes(2 + Math.max(0, length - 1), path); // Brackets and commas.
         const output: unknown[] = new Array(length);
-        Object.defineProperty(output, "toJSON", { value: undefined, enumerable: false, configurable: false, writable: false });
+        Object.defineProperty(output, "toJSON", {
+          value: undefined,
+          enumerable: false,
+          configurable: false,
+          writable: false
+        });
+
         for (let index = 0; index < length; index += 1) {
           let descriptor: PropertyDescriptor | undefined;
           try {
@@ -62,12 +110,15 @@ export function createSafeDataProjection<TValue>(value: TValue, fieldName = "dat
           } catch {
             throw new TypeError(path + "[" + index + "] cannot be inspected safely.");
           }
-          if (descriptor === undefined || !descriptor.enumerable) {
+          if (descriptor === undefined) {
+            // Materialize holes so inherited numeric getters cannot run during serialization.
             output[index] = undefined;
+            addBytes(4, path + "[" + index + "]");
           } else if (!("value" in descriptor)) {
             throw new TypeError(path + "[" + index + "] must be a data property.");
           } else {
-            output[index] = project(descriptor.value, depth + 1, path + "[" + index + "]");
+            // JSON.stringify reads array indices even when their descriptors are non-enumerable.
+            output[index] = project(descriptor.value, depth + 1, path + "[" + index + "]", true);
           }
         }
 
@@ -81,7 +132,9 @@ export function createSafeDataProjection<TValue>(value: TValue, fieldName = "dat
           }
           if (descriptor?.enumerable) {
             if (!("value" in descriptor)) throw new TypeError(path + "." + String(key) + " must be a data property.");
-            if (key !== "toJSON" && typeof key !== "symbol") throw new TypeError(path + "." + key + " is not a supported array property.");
+            if (key !== "toJSON" && typeof key !== "symbol") {
+              throw new TypeError(path + "." + key + " is not a supported array property.");
+            }
           }
         }
         return output;
@@ -90,7 +143,10 @@ export function createSafeDataProjection<TValue>(value: TValue, fieldName = "dat
       if (keys.length > MAJIK_SKU_SECURITY_LIMITS.objectProperties) {
         throw new TypeError(path + " exceeds the maximum object property count of " + MAJIK_SKU_SECURITY_LIMITS.objectProperties + ".");
       }
+
+      addBytes(2, path); // Object braces.
       const output: Record<string, unknown> = Object.create(null) as Record<string, unknown>;
+      let includedProperties = 0;
       for (const key of keys) {
         let descriptor: PropertyDescriptor | undefined;
         try {
@@ -100,8 +156,13 @@ export function createSafeDataProjection<TValue>(value: TValue, fieldName = "dat
         }
         if (descriptor === undefined || !descriptor.enumerable) continue;
         if (!("value" in descriptor)) throw new TypeError(path + "." + String(key) + " must be a data property.");
-        if (typeof key === "symbol" || key === "toJSON") continue;
+        if (typeof key === "symbol" || key === "toJSON" || descriptor.value === undefined) continue;
+
+        if (includedProperties > 0) addBytes(1, path); // Comma.
+        projectString(key, path + " property name");
+        addBytes(1, path + "." + key); // Colon.
         output[key] = project(descriptor.value, depth + 1, path + "." + key);
+        includedProperties += 1;
       }
       return output;
     } finally {
@@ -109,25 +170,24 @@ export function createSafeDataProjection<TValue>(value: TValue, fieldName = "dat
     }
   };
 
-  const projection = project(value, 1, fieldName) as TValue;
-  let serialized: string | undefined;
-  try {
-    serialized = JSON.stringify(projection);
-  } catch {
-    throw new TypeError(fieldName + " could not be serialized safely.");
-  }
-  if (serialized === undefined) throw new TypeError(fieldName + " must produce JSON data.");
-  if (utf8ByteLength(serialized) > MAJIK_SKU_SECURITY_LIMITS.aggregatePayloadBytes) {
-    throw new TypeError(fieldName + " exceeds the maximum aggregate payload size of " + MAJIK_SKU_SECURITY_LIMITS.aggregatePayloadBytes + " UTF-8 bytes.");
-  }
+  const projection = project(value, 1, fieldName);
+  if (projection === undefined) throw new TypeError(fieldName + " must produce JSON data.");
   return projection;
 }
 
+/** Validate a data graph and its aggregate JSON payload without replacing references. */
 export function assertSafeDataGraph(value: unknown, fieldName = "data"): void {
   createSafeDataProjection(value, fieldName);
 }
 
+/**
+ * Serialize a safe data projection. This intentionally ignores custom toJSON
+ * hooks and inherited getters on nested data values.
+ */
 export function safeJsonStringify(value: unknown, fieldName = "data", space?: string | number): string {
+  if (space !== undefined && typeof space !== "string" && typeof space !== "number") {
+    throw new TypeError("JSON indentation must be a string or number.");
+  }
   const projection = createSafeDataProjection(value, fieldName);
   let serialized: string | undefined;
   try {

@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 import {
   MAJIK_SKU_SECURITY_LIMITS,
   createSafeDataProjection,
+  safeJsonStringify,
+  slugify,
   createSKU,
   MajikSKUCapabilityRegistry
 } from "../../../src/index.js";
@@ -15,7 +17,7 @@ describe("bounded data inspection", () => {
     let accepted: unknown = "leaf";
     for (let index = 0; index < MAJIK_SKU_SECURITY_LIMITS.objectNesting; index += 1) accepted = { child: accepted };
     expect(() => createSafeDataProjection(accepted)).not.toThrow();
-    expect(() => createSafeDataProjection({ child: { child: accepted } })).toThrow(/nesting depth/);
+    expect(() => createSafeDataProjection({ child: accepted })).toThrow(/nesting depth/);
   });
 
   it("bounds own properties per object", () => {
@@ -45,6 +47,7 @@ describe("bounded data inspection", () => {
     }
     const snapshot = createSafeDataProjection({ money: new MoneyLike() }) as unknown as { money: { amount: number; currency: string } };
     expect(snapshot.money).toMatchObject({ amount: 125, currency: "PHP" });
+    expect(safeJsonStringify({ money: new MoneyLike() })).toContain('"amount":125');
     expect(getterCalls).toBe(0);
     expect(toJSONCalls).toBe(0);
   });
@@ -56,6 +59,11 @@ describe("bounded data inspection", () => {
 });
 
 describe("SKU field and collection limits", () => {
+  it("bounds the standalone slug utility", () => {
+    expect(slugify("s".repeat(MAJIK_SKU_SECURITY_LIMITS.slugLength))).toHaveLength(MAJIK_SKU_SECURITY_LIMITS.slugLength);
+    expect(() => slugify("s".repeat(MAJIK_SKU_SECURITY_LIMITS.slugLength + 1))).toThrow(/characters/);
+  });
+
   it("enforces ID, name, category, and type bounds", () => {
     const idAccepted = createInput(); idAccepted.id = "i".repeat(MAJIK_SKU_SECURITY_LIMITS.idLength);
     expect(() => createSKU(idAccepted)).not.toThrow();
@@ -67,6 +75,15 @@ describe("SKU field and collection limits", () => {
     expect(() => createSKU(category)).toThrow(/metadata.category/);
     const type = createInput(); type.type = "t".repeat(MAJIK_SKU_SECURITY_LIMITS.typeLength + 1);
     expect(() => createSKU(type)).toThrow(/metadata.type/);
+  });
+
+  it("counts Unicode code points rather than UTF-16 code units", () => {
+    const accepted = createInput();
+    accepted.id = "😀".repeat(MAJIK_SKU_SECURITY_LIMITS.idLength);
+    expect(() => createSKU(accepted)).not.toThrow();
+    const rejected = createInput();
+    rejected.id = "😀".repeat(MAJIK_SKU_SECURITY_LIMITS.idLength + 1);
+    expect(() => createSKU(rejected)).toThrow(/id/);
   });
 
   it("enforces description text, HTML, and SEO limits", () => {
@@ -99,6 +116,14 @@ describe("capability limits", () => {
     for (let index = 0; index < MAJIK_SKU_SECURITY_LIMITS.capabilityRegistrations; index += 1) registry.register({ key: "capability-" + index });
     expect(registry.size).toBe(MAJIK_SKU_SECURITY_LIMITS.capabilityRegistrations);
     expect(() => registry.register({ key: "overflow" })).toThrow(/registrations/);
+  });
+
+  it("bounds capability configuration graphs", () => {
+    const registry = new MajikSKUCapabilityRegistry();
+    expect(() => registry.register({
+      key: "large-config",
+      config: { value: "x".repeat(MAJIK_SKU_SECURITY_LIMITS.aggregatePayloadBytes) }
+    })).toThrow(/aggregate payload size/);
   });
 
   it("rejects capability key accessors without invoking them", () => {

@@ -1,8 +1,10 @@
+import { assertCharacterLimit, MAJIK_SKU_SECURITY_LIMITS } from "../security/limits.js";
 import { assertNonEmptyString } from "./strings.js";
 
-/** Create a URL-friendly slug while preserving non-Latin letters and numbers. */
+/** Create a URL-friendly slug within the shared SKU name/slug limits. */
 export function slugify(value: string): string {
-  const normalized = assertNonEmptyString(value, "value")
+  const boundedValue = assertCharacterLimit(value, MAJIK_SKU_SECURITY_LIMITS.nameLength, "value");
+  const normalized = assertNonEmptyString(boundedValue, "value")
     .normalize("NFKC")
     .toLocaleLowerCase();
 
@@ -13,5 +15,5 @@ export function slugify(value: string): string {
   if (slug.length === 0) {
     throw new TypeError("value must contain at least one letter or number.");
   }
-  return slug;
+  return assertCharacterLimit(slug, MAJIK_SKU_SECURITY_LIMITS.slugLength, "slug");
 }
