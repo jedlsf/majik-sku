@@ -122,6 +122,8 @@ It does not own SKU ID generation, SRP/rates/billing cycles/pricing strategies, 
 
 ## Validation contract
 
+Base validation inspects plain-record fields through own data descriptors. Accessor properties are not invoked; unreadable descriptors and revoked/hostile photo-array proxies become ordinary structured validation issues. This protects constructor-time and on-demand validation from leaking raw exceptions while preserving the existing stable issue codes.
+
 Base validation returns an immutable `MajikSKUValidationResult` with ordered issues carrying stable namespaced codes, field paths, and messages. Subclasses override `validateSelf()` and combine their own result after `super.validateSelf()`. `assertValid()` is the explicit throwing boundary and retains the complete result in `MajikSKUValidationError`. The base constructor validates only base-owned invariants and never invokes subclass validation during construction.
 
 ## Serialization and mutability contract

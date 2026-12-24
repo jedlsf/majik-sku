@@ -13,6 +13,14 @@ import {
   isValidISODateString,
   slugify
 } from "./utils/index.js";
+import {
+  MAJIK_SKU_VALIDATION_CODES,
+  MajikSKUValidationError,
+  MajikSKUValidationResult,
+  type MajikSKUValidationCode,
+  type MajikSKUValidationIssue
+} from "./validation/index.js";
+
 const UNREADABLE_RECORD_VALUE = Symbol("unreadable-record-value");
 
 /**
@@ -31,14 +39,6 @@ function readOwnDataProperty(record: object, key: string): unknown {
     return UNREADABLE_RECORD_VALUE;
   }
 }
-
-import {
-  MAJIK_SKU_VALIDATION_CODES,
-  MajikSKUValidationError,
-  MajikSKUValidationResult,
-  type MajikSKUValidationCode,
-  type MajikSKUValidationIssue
-} from "./validation/index.js";
 
 /**
  * Abstract, domain-neutral root for catalogued SKU entities.

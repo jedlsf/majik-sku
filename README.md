@@ -67,7 +67,7 @@ override validateSelf(): MajikSKUValidationResult {
 }
 ~~~
 
-The base constructor validates only root-owned fields and never calls subclass overrides. Validation methods run on demand after subclass initialization. The previous boolean return and `throwError` parameter are removed as a pre-1.0 breaking change.
+The base constructor validates only root-owned fields and never calls subclass overrides. Validation reads plain-record fields through own data descriptors rather than invoking getters; descriptor-trap failures and revoked photo-array proxies become structured issues. Validation methods run on demand after subclass initialization. The previous boolean return and `throwError` parameter are removed as a pre-1.0 breaking change.
 
 ## Installation
 

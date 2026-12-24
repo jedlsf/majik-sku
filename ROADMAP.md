@@ -1,6 +1,6 @@
 # MajikSKU — Roadmap
 
-This roadmap separates the reusable domain foundation from optional capabilities and downstream migrations. PRs #1–#4 are merged; PR #5 establishes the first explicit capability-composition contract.
+This roadmap separates the reusable domain foundation from optional capabilities and downstream migrations. PRs #1–#6 are merged; PR #7 hardens base validation against accessors and hostile property-descriptor traps.
 
 ## Phase 0 — Repository foundation (merged)
 
