@@ -33,3 +33,5 @@ export type {
   MajikSKUValidationIssue
 } from "./core/validation/index.js";
 export type { Brand, MajikSKUId } from "./core/types/index.js";
+
+export { MAJIK_SKU_SECURITY_LIMITS } from "./core/security/limits.js";

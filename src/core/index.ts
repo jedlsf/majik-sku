@@ -26,3 +26,5 @@ export type {
   MajikSKUValidationIssue
 } from "./validation/index.js";
 export * from "./utils/index.js";
+
+export { MAJIK_SKU_SECURITY_LIMITS } from "./security/limits.js";

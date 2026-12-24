@@ -1,8 +1,7 @@
+import { assertCharacterLimit, assertUtf8ByteLimit } from "../security/limits.js";
+
 /**
  * Trim and return a required string.
- * @param value String to validate.
- * @param fieldName Name used in the error message.
- * @returns The trimmed string.
  * @throws {TypeError} When the value is empty or contains only whitespace.
  */
 export function assertNonEmptyString(value: string, fieldName: string): string {
@@ -16,3 +15,5 @@ export function assertNonEmptyString(value: string, fieldName: string): string {
 export function isNonEmptyString(value: unknown): value is string {
   return typeof value === "string" && value.trim().length > 0;
 }
+
+export { assertCharacterLimit, assertUtf8ByteLimit };

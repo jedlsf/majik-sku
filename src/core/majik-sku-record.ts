@@ -1,3 +1,4 @@
+import { createSafeDataProjection, freezeClassApi } from "./security/safe-data.js";
 import type {
   CreateMajikSKUInput,
   MajikSKUInit
@@ -37,6 +38,7 @@ export class MajikSKURecord<
 export function createMajikSKU<TId extends string = string>(
   input: CreateMajikSKUInput<TId>
 ): MajikSKURecord<MajikSKUBaseMetadata, MajikSKUSettings, TId> {
+  input = createSafeDataProjection(input, "SKU factory input") as CreateMajikSKUInput<TId>;
   const description =
     typeof input.description === "string"
       ? { text: input.description }
@@ -70,3 +72,5 @@ export function createMajikSKU<TId extends string = string>(
 
   return new MajikSKURecord(init);
 }
+
+freezeClassApi(MajikSKURecord);
