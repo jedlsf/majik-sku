@@ -32,6 +32,11 @@ interface PricingCapability
   readonly priceBookId: string;
 }
 
+interface LegacyCapability
+  extends MajikSKUCapability<{ readonly enabled: boolean }> {
+  readonly enabled: boolean;
+}
+
 type ProductCapability = InventoryCapability | PricingCapability;
 
 type ProductId = Brand<string, "ProductId">;
@@ -80,6 +85,7 @@ declare const subscriptionId: SubscriptionId;
 declare const typedProduct: TypedProduct;
 declare const inventoryCapability: InventoryCapability;
 declare const pricingCapability: PricingCapability;
+declare const legacyCapability: LegacyCapability;
 
 const capabilityRegistry = new MajikSKUCapabilityRegistry<ProductCapability>();
 capabilityRegistry.register(inventoryCapability).register(pricingCapability);
@@ -89,6 +95,10 @@ const availableUnits: number | undefined =
   capabilityRegistry.get("majik.product.inventory")?.availableUnits;
 const registeredPricing: PricingCapability | undefined =
   capabilityRegistry.get("majik.product.pricing");
+
+const legacyRegistry = new MajikSKUCapabilityRegistry<LegacyCapability>();
+legacyRegistry.register(legacyCapability);
+const legacyLookup: LegacyCapability | undefined = legacyRegistry.get("legacy.capability");
 
 // @ts-expect-error: closed registries only accept declared capability keys.
 capabilityRegistry.get("majik.product.shipping");
@@ -169,3 +179,5 @@ void capabilityRegistry;
 void registeredInventory;
 void availableUnits;
 void registeredPricing;
+void legacyRegistry;
+void legacyLookup;
