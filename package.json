@@ -17,6 +17,10 @@
     "./majik-sku": {
       "types": "./dist/majik-sku.d.ts",
       "import": "./dist/majik-sku.js"
+    },
+    "./capabilities": {
+      "types": "./dist/capabilities.d.ts",
+      "import": "./dist/capabilities.js"
     }
   },
   "files": [

@@ -1,6 +1,6 @@
 # MajikSKU — Roadmap
 
-This roadmap separates the reusable domain foundation from optional capabilities and downstream migrations. PRs #1–#6 are merged; PR #7 hardens base validation against accessors and hostile property-descriptor traps.
+This roadmap separates the reusable domain foundation from optional capabilities and downstream migrations. PRs #1–#7 are merged; PR #8 finalizes a dedicated public capability package entry point.
 
 ## Phase 0 — Repository foundation (merged)
 
@@ -48,8 +48,14 @@ This roadmap separates the reusable domain foundation from optional capabilities
 - Focused MajikSKU tests pass.
 - npm run typecheck, npm test, npm run build, and npm run check pass.
 
+**Added in PR #8:**
+- Add a dedicated `./capabilities` package subpath backed by a root-level source facade.
+- Preserve root-package exports while testing the dedicated capability import contract.
+- Keep internal `src/core` modules out of the public package export map.
+
 **Still open before Phase 1 can close:**
-- Inspect emitted declarations for accidental any and verify the published package export surface.
+- Run the build and inspect emitted declarations for accidental any.
+- Verify package subpath resolution from a packed/installed package.
 - Confirm a clean dependency installation and lockfile reproducibility.
 
 ## Phase 2 — MajikProduct integration

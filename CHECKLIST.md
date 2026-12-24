@@ -6,6 +6,7 @@ Items are checked only after implementation and verification are complete.
 
 - [x] Create initial repository commit and feature branch.
 - [x] Establish src/index.ts and src/majik-sku.ts public facades.
+- [x] Add the src/capabilities.ts public facade and ./capabilities package subpath.
 - [x] Place core implementation under src/core.
 - [x] Establish src/core/utils for shared helpers.
 - [x] Add README, masterplan, roadmap, design, plan, and PR template.
@@ -68,6 +69,7 @@ Items are checked only after implementation and verification are complete.
 - [x] Add date and plain-record guard tests.
 - [ ] Verify no public declaration contains any.
 - [ ] Verify public validation declarations and stable code literals.
+- [ ] Verify emitted declarations and runtime resolution for the ./capabilities package subpath.
 - [x] Run npm run typecheck.
 - [x] Run npm test.
 - [x] Run npm run build.
